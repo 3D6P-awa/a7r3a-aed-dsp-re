@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-28",
+  "status": "PREREGISTERED_BEFORE_P3_CAMERA_RUN",
+  "camera_touched": false,
+  "diagnostic_probe": true,
+  "not_a_final_weight_package": true,
+  "strict_packager_note": "aed_tool.py verify returns ok=false, changed_bytes_outside_parameter_records=14867, because image-independent D requires diagnostic B/E/F edits outside the 26-record final-weight allowlist. P3 is intended only for RAM-only diagnostic testing.",
+  "p3_file": {
+    "path": "E:\\Agent\\af-train-data\\native-aed-20261225\\probes\\P3_constD_rec20ramp.bin",
+    "size": 1080708,
+    "md5": "3c5f7dc347f61a49f70b722893e5eb08",
+    "sha256": "2a4f05f3de81df1ada01eddcf171cd3c6dc344e705109d4113d40a5aa5ddef0f"
+  },
+  "objective": "Verify nonzero record20 multiply-add with a constant, image-independent upstream D.",
+  "input_independence": "B weights are all zero; for this C+ path B depends only on rowscale. A0 depends only on B; the gate channel is the constant A bias channel 1 through E/F; record20 has a single nonzero column (feature4=D) per row. The 1350-tap G dot is therefore D*w[k], independent of the image if the documented SE/gate and row map are correct.",
+  "expected_score": {
+    "correct_plus0x400": {
+      "s": 0,
+      "fc29_raw": 0.5,
+      "q16_int": 32768,
+      "q16_value": 0.5,
+      "q16_hex": "0x8000",
+      "float_bits": "0x3f000000"
+    },
+    "wrong_old_minus0x400": {
+      "s": -6400,
+      "fc29_raw": 0.49389681220054626,
+      "q16_int": 32368,
+      "q16_value": 0.493896484375,
+      "q16_hex": "0x7e70",
+      "float_bits": "0x3efce000"
+    },
+    "wrong_record20_ignored": {
+      "s": -1292800,
+      "fc29_raw": 0.0071629853919148445,
+      "q16_int": 469,
+      "q16_value": 0.0071563720703125,
+      "q16_hex": "0x01d5",
+      "float_bits": "0x3bea8000"
+    },
+    "wrong_weight_not_multiplied_by_D": {
+      "s": -969600,
+      "fc29_raw": 0.024156956002116203,
+      "q16_int": 1583,
+      "q16_value": 0.0241546630859375,
+      "q16_hex": "0x062f",
+      "float_bits": "0x3cc5e000"
+    }
+  },
+  "decision": {
+    "correct_match": "q16 value equals correct_plus0x400 -> supports nonzero record20 multiply-add",
+    "old_rounding_match": "q16 value equals wrong_old_minus0x400 -> supports -0x400, contradicts P2/Q16 calibration",
+    "other": "report as-is; inspect B/A/gate constant, row map, and candidate load"
+  },
+  "score_step_requirement": {
+    "minimum_required_between_correct_and_wrong": 100,
+    "correct_vs_old_minus0x400_q16_steps": 400,
+    "correct_vs_record20_ignored_q16_steps": 32299,
+    "correct_vs_no_multiply_q16_steps": 31185,
+    "all_meet_100": true
+  }
+}

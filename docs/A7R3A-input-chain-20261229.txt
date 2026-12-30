@@ -1,0 +1,87 @@
+A7R3A Stage74 输入链审计报告（sync3/sync2/sync_b0）
+============================================================================================
+范围：PC 离线静态/数值审计；未连接相机，未加载固件，未写 Flash，未训练，未生成替换包。
+标签：D=文件字节/指令/原始日志；C+=宿主离线模型（可含硬件 dump 约束）；U=未知/未硅证。
+
+0. 结论摘要
+--------------------------------------------------------------------------------------------
+- 找到 0.9555 / 单通道 0.882..0.932 的真实计算口径：不是 AedDriver 的 (164,91,104,104) ROI，
+  而是 sync3_b0 取 origin=(101,31), 106×106，PIL BILINEAR→64 (<<7)，x32=linspace 后：
+  N3 canvas per-channel mean=0.90853, range=[0.88198,0.93115], overall=0.95554。
+- 用声明 ROI (centre 164,91 / 104×104) 复算：per-channel≈0.055, overall≈0.634（见 §2），
+  与 0.9555 相差甚远；AedDriver 0x2c 字段语义/同 execId 性仍未闭（U）。
+- sync_b0：把 x64 PIL 换成硬件 corner bilinear ×128 后，PC score 0.999656→0.999828（HW 0.999817）。
+  该 x64 差异非 ≤1 LSB（maxabs=5760，MAE≈543，3711/4096=90.6% 像素非零差），是实质约定差异。
+- N2 输入池化：2×2 average 明显优于 max/sample（corr≈0.94 vs 0.78–0.81）；avg 四种舍入差异 <1e-4，仍 U。
+- N1 x32：0x99009300 在 sa_aed.bin 仅出现 1 次（N1 镜像 literal/模板池），无写者；producer 在外部 job（U）。
+- x32 候选中 avg2 的 N2 corr 略高（0.945 vs 0.940），但 linspace 的整链 score 更高（0.999802 vs 0.999755）；
+  不能用 score 反选/拟合 x32，grid 仍 U。
+- sync3 arena 内部 canvas→h4pre→f42 自洽（corr≈0.999999）；sync2 dump 为混合时刻，不能作同帧约束。
+
+1. 硬件 dump 与自洽性
+--------------------------------------------------------------------------------------------
+sync3_aed_driver +0x20: score=0.999847412 bits=0x3f7ff600; 0x2c u16 fields=[164, 91, 104, 104]
+sync2_aed_driver +0x20: score=0.995056152; 0x2c u16 fields=[48, 110, 96, 96]
+sync3 f42 npy == dump 0x6400 NHWC44[:42] extraction: True
+sync3 arena: canvas→h4pre corr=0.999999, mae=0.191; h4pre→f42 corr=0.999999, mae=0.953
+sync2 arena: canvas→h4pre corr=0.671797, mae=58.612; h4pre→f42 corr=0.434322, mae=322.886 (mixed snapshot)
+
+2. N3 canvas 同帧比较（PC vs HW；均给 per-channel/MAE/std-ratio）
+--------------------------------------------------------------------------------------------
+声明 ROI centre=(164,91), 104×104, PIL x64+linspace: mean_corr=0.05472 range=[-0.05278,0.20474] overall=0.63356 mae=946.78 std_ratio=0.763
+声明 ROI corner x64:                              mean_corr=0.05180 range=[-0.05329,0.17801] overall=0.62061 mae=964.83 std_ratio=0.817
+matched crop (101,31,106), PIL x64+linspace:       mean_corr=0.90853 range=[0.88198,0.93115] overall=0.95554 mae=344.12 std_ratio=0.805
+matched crop (101,31,106), corner x64:             mean_corr=0.91906 range=[0.89220,0.94163] overall=0.96531 mae=311.56 std_ratio=0.863
+  R3 文档数值：overall=0.9555, 单通道 0.882..0.932；matched crop 的 PIL/linspace 结果精确复现。
+  per-channel corr (matched PIL): [0.931149, 0.929025, 0.909581, 0.927568, 0.922512, 0.919865, 0.895651, 0.897068, 0.890674, 0.881977, 0.885117, 0.912192]
+  per-channel MAE  (matched PIL): [275.204, 316.356, 435.848, 322.556, 371.983, 333.205, 370.12, 283.773, 453.333, 304.228, 322.564, 340.24]
+  per-channel std_ratio (matched PIL): [0.8577, 0.8392, 0.756, 0.7986, 0.843, 0.7759, 0.6787, 0.8681, 0.8119, 0.8329, 0.7694, 0.8348]
+
+3. ROI/warp 约定分析
+--------------------------------------------------------------------------------------------
+- m10/T3 已证：primary Stage-A 固定裁剪 0xab=171×171，pitch 0xc0；原点 = S0[0]-floor(171/2)，
+  S0[0]=job param+22（ROI x），S0[4]=param+24（ROI y），S0[8]/S0[12]=param+26/28（box w/h）。
+- Stage-A: floor(171/2)=85（0x13c6..0x13e4 的 lsr/add/shar）。若字段为 centre=(164,91)，crop 原点=(79,6)。
+- Stage-B: helper 0x1210 使用 box w/h；0° 下 box 居中于 171 crop，若 box=104，offset=(171-104)//2=33，
+  等效 ROI top-left=(79+33,6+33)=(112,39)=centre(164,91)-52，与 centre-ROI 104 一致。
+- 但是 dump+同帧张量约束下，高相关需要 crop=(101,31,106)（centre≈154,84，size106），不是 (112,39,104)。
+  因此 AedDriver 0x2c 字段并不直接等于该 execId 的输入 crop，或 b0 与 SA5 dump 不同帧/不同 ROI（U）。
+- x64 相位：corner convention（src(i)=origin+i*box/out，无 +0.5，无 align-corners）；m10 联合仿真在 
+  80→64 下证明 x128、corner、bit-exact 于 dyadic 比；本报告对 106/64 非 dyadic 比使用 floor 并标 U。
+- b1/b2：sync3_b1 约等于 b0 的 2× 上采样（downsample corr≈0.96）；以 b1 ROI→x32 未提高
+  N3 canvas 相关（0.916 vs 0.919），却提高 h2 corr（0.951 vs 0.940）和整链 score（0.999824）；
+  primary 只从 b0 的 Stage-A/Stage-B 写 x64；b1/b2 作为 x32 外部候选仍 U，不据分数选型。
+- sync_b0 的 x64 差异：
+  corner vs PIL x64: maxabs=5760, MAE=543.352, exact=0.0940, nonzero=3711
+
+4. N1 x32 候选与生产者边界
+--------------------------------------------------------------------------------------------
+linspace_x64       canvas_mean_corr=0.91906 canvas_overall=0.96531 h2_corr=0.93963 h2_mae=233.45 score=0.999801993 acc29=2235025 h49=24
+avg2_x64           canvas_mean_corr=0.92348 canvas_overall=0.96682 h2_corr=0.94438 h2_mae=222.28 score=0.999755025 acc29=2179857 h49=44
+PIL_106to32        canvas_mean_corr=0.91928 canvas_overall=0.96465 h2_corr=0.93986 h2_mae=235.94 score=0.999572992 acc29=2033539 h49=96
+sub_even_x64       canvas_mean_corr=0.86254 canvas_overall=0.94351 h2_corr=0.91439 h2_mae=284.82 score=0.999845982 acc29=2301972 h49=0
+PIL_b1_212to32     canvas_mean_corr=0.91612 canvas_overall=0.96428 h2_corr=0.95118 h2_mae=208.58 score=0.999823987 acc29=2265433 h49=13
+- 静态/动态边界：0x99009300 仅出现在 N1 镜像内；N1 模板把 W=32/H=32/stride=32/C=1 的 descriptor
+  写入 N1 帧，无写入者代码；primary 只做一次 64×64 warp（0x15800），没有 64→32 下采样/第二次 warp。
+- sa_aed.bin SHA-256=A3E0D18DEA450B1FAF49ACE7CBA0BA1EB1CD3F118B88D21E076438B584A2E93D; u32 0x99009300 occurrences=1 at ['0x1056c'];
+  精确外部 producer/grid 仍是 U，现有 x32 候选不能由分数唯一判定。
+
+5. N2 2×2 池化算术（同帧 HW h2 约束；c=matched crop, x64 corner, x32 linspace）
+--------------------------------------------------------------------------------------------
+floor_avg   mean_corr=0.939630 min_corr=0.896896 overall=0.965468 mae=233.45 std_ratio=0.9268
+rint_avg    mean_corr=0.939604 min_corr=0.896846 overall=0.965454 mae=233.51 std_ratio=0.9267
+trunc_avg   mean_corr=0.939655 min_corr=0.896898 overall=0.965469 mae=233.43 std_ratio=0.9266
+round2_avg  mean_corr=0.939651 min_corr=0.896842 overall=0.965464 mae=233.48 std_ratio=0.9267
+max         mean_corr=0.801370 min_corr=0.453597 overall=0.835594 mae=671.15 std_ratio=1.1554
+sample00    mean_corr=0.781760 min_corr=0.517241 overall=0.874700 mae=457.57 std_ratio=1.0425
+sample01    mean_corr=0.780716 min_corr=0.661859 overall=0.873355 mae=461.42 std_ratio=1.0866
+sample10    mean_corr=0.794874 min_corr=0.635137 overall=0.886700 mae=442.77 std_ratio=1.0663
+sample11    mean_corr=0.784982 min_corr=0.645013 overall=0.874797 mae=459.79 std_ratio=1.0511
+  => average 类明确优于 max/sample；floor/rint/trunc/round2 差异不足以分辨，精确 arithmetic=U。
+
+6. 未闭项 U
+  - AedDriver 0x2c 字段到实际输入 crop 的映射；sync3_b0 与 SA5 是否同 execId/同帧/同 ROI。
+  - N1 x32 producer 0x99009300 的精确 grid/rounding；不把 linspace 或 avg2 当硅证。
+  - 106/64 等非 dyadic warp 的硬件 lsb 舍入。
+  - N5/N6 中间张量逐元素同 execId 一致性与 feat_pre/feat_se/hidden100 硅值。
+  - A7R3A 自己的 av-cam/ROI/b0/w0 与 AF 采纳尚未解；R3 数据不是 A7R3A 验收。

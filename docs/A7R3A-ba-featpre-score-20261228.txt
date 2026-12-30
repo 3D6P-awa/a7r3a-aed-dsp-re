@@ -1,0 +1,112 @@
+A7R3A Stage73 Task A: PC_BA_stream feat_pre -> corrected N6 SE -> G/op20 -> op29/score
+================================================================================================
+Date: 2026-12-28    Labels: D=file/bytes/log, C+=host/offline model, U=unknown/not silicon-verified
+Scope: PC-only offline arithmetic. No camera, no firmware load/mount, no Flash write, no training, no replacement package.
+Historical reports/arrays/proto were read only; this run writes new Stage73 artifacts only.
+
+0. Conclusion
+------------------------------------------------------------------------------------------------
+Historical PC baseline (old PC sigmoid SE, sync_featSE.npy): acc49=4260447, hidden49=2080, acc29=-3735847, score=6.469923051e-07.
+Both sides below use the Stage71 corrected hardware-bit-exact N6 SE sigmoid model:
+PC_ref feat_pre -> corrected SE -> PC G epilogue: acc49=4261109, hidden49=2081, acc29=-3738013, score=6.416567544e-07.
+PC_BA_stream feat_pre -> same model:                 acc49=4262271, hidden49=2081, acc29=-3738089, score=6.414703648e-07.
+Score absolute change=1.863895704e-10 (relative 0.029%); G acc changed rows=100/100; hidden[100] changed rows=2/100, max |hidden delta|=1.
+Conclusion: B/A feat_pre polarity CANNOT explain the large gap to R3 0.999817.
+Because score remains ~6.4e-7, stop the 1-5 LSB rounding branch and proceed immediately to Stage73 Task B (N0-N5 / input pipeline audit).
+中文结论：B/A 极性不是大差异原因。PC_ref 与 PC_BA_stream 在修正 SE/G/op29 后 score 分别为 6.416567544e-07 与 6.414703648e-07，相对变化仅 0.029%；hidden49 均为 2081/2081，仅 row62/row94 各降 1 LSB。停止 1-5 LSB 打磨，转入任务B。
+
+1. Inputs, reconstruction and integrity checks
+------------------------------------------------------------------------------------------------
+R3 sync vector: sync_b0.bin 320x213 UYVY, Y odd bytes, ROI(170,91,96x96)=Y[43:139,122:218],
+PIL BILINEAR -> 64x64, int16 <<7. R3 golden vector is not an A7R3A camera acceptance.
+PC_ref feat_pre recomputed from that input through PC N0..N5: equals sync_feat_pre.npy 1350/1350.
+PC_BA_stream feat_pre rebuilt from Stage72 JSON a_pe_slots valid9 (150x3x3).
+Independent Stage69 closed-form cross-check (b_call_canonical with unit rotation + a_row):
+Stage72 a_pe_slots == BA formula 1350/1350; both use a>=0 -> -half, a<0 -> +half (C+, not silicon).
+BA feat_pre equals six-core actual PE feat_pre in Stage72 by its recorded 1350/1350 result; this task did not rerun PE.
+
+2. feat_pre comparison (BA vs PC_ref)
+------------------------------------------------------------------------------------------------
+PC_ref       range=[-3919, 9082] mean=491.914815 std=1685.797319 nonzero=1350
+PC_BA_stream range=[-3917, 9078] mean=491.465185 std=1684.911303 nonzero=1350
+exact=527/1350 diff1=531 diff>1=292 max|diff|=5 mean_delta=-0.449630
+hist(delta=BA-ref): -5:4, -4:30, -3:78, -2:168, -1:226, 0:527, 1:305, 2:12
+
+3. Corrected N6 SE propagation
+------------------------------------------------------------------------------------------------
+GAP: sum9 of valid9 slots; p=sum9*0xE39 + (+0x2000 if sum9>=0 else -0x2000); clip Q14; >>14.
+FC1: max(acc,0)+0x800, clip Q12, >>12. FC2: raw int32 dot with record19 (15 live cols).
+Sigmoid/scale: a7r3a_aed_ref.sigmoid_gate_q19 (float32 separated polynomial, floor range reduction, fTOI truncation).
+Stage14 gate: P=feature*scale; P'=P+(0x800 if P<0 else -0x800); clip Q12; >>12; clamp s16.
+Control: corrected SE(PC_ref) equals backbone_work/sync_feat_se_6core.npy 1350/1350.
+Control: corrected PC_ref propagation acc49=4,261,109 hidden49=2081 matches Stage71 report exactly.
+Legacy control: old PC-sigmoid SE (sync_featSE.npy) reproduces saved sync_hidden_pc.npy and baseline 4,260,447 / 2080 / 6.469923e-7.
+GAP exact=47/150 diff1=55 diff>1=48 max=6 sum_delta=-128
+FC1 hidden exact=6/15 diff1=5 diff>1=4 max=8 sum_delta=-15
+FC2 logits exact=0/150 diff1=0 diff>1=150 max=51876 sum_delta=2205593
+scale150 exact=76/150 diff1=34 diff>1=40 max=8 sum_delta=164
+feat_se(BA) range=[-3278, 7797] mean=28.619259
+feat_se(BA) vs feat_se(ref): exact=1126/1350 diff1=201 diff>1=23 max|diff|=8 mean_delta=0.020000
+feat_se hist: -3:1, -2:6, -1:100, 0:1126, 1:101, 2:13, 3:1, 4:1, 8:1
+
+4. G/op20 and hidden[100] propagation
+------------------------------------------------------------------------------------------------
+G uses the same current PC model for both sides: w20[:1350] dot feat_se + b21*0x100;
+q=11 with PC pe_epilogue_fixed (acc>=0 +0x400, acc<0 -0x400); clip Q11; Leaky 0xA3D7/2^22; clamp s16.
+acc G exact=0/100 diff1=0 diff>1=100 max=2509 sum_delta=-28546
+hidden(PC epilogue) vs ref: exact=98/100 diff1=2 diff>1=0 max=1 sum_delta=-2
+PC_ref hidden[100] range=[-39,2081] nonzero=96
+BA     hidden[100] range=[-39,2081] nonzero=96
+hidden49: ref=2081 -> BA=2081 (delta=0); hidden50: ref=-39 -> BA=-39.
+
+G acc changed rows=100/100 (max|acc delta|=2509, sum delta=-28546).
+Changed hidden rows (PC epilogue; PC_BA vs PC_ref) follow; all other rows have identical hidden output:
+row  acc_ref    acc_ba     h_ref  h_ba  delta
+ 62     248894     248556    122   121  -1
+ 94      58921      58241     29    28  -1
+
+5. op29/score propagation
+------------------------------------------------------------------------------------------------
+op29 = w29 dot hidden[100] + (b30<<6); score = PC proto sigmoid(acc29 * 2^-18) using sony_exp.
+This is still the PC sony_exp approximation, NOT the hardware-bit-exact N6 SE sigmoid.
+
+variant / epilogue                       acc29        score          hidden49
+legacy PC baseline (old sigmoid)           -3735847  6.469923051e-07  2080
+PC_ref + PC epilogue                       -3738013  6.416567544e-07  2081
+PC_BA_stream + PC epilogue                 -3738089  6.414703648e-07  2081
+PC_ref + stream_old                       -3735433  6.480172487e-07  2080
+PC_BA   + stream_old                       -3735541  6.477496868e-07  2080
+PC_ref + plus_all                         -3738909  6.394627690e-07  2081
+PC_BA   + plus_all                         -3739017  6.391987881e-07  2081
+
+Notes: stream_old is T<0:+0x400, T>=0:-0x400 (old host-stream semantics); plus_all applies +0x400 to all acc.
+These are comparison variants only, not new hardware claims. D/B/A polarity and G negative branch remain U.
+
+6. Evidence level and limitations
+------------------------------------------------------------------------------------------------
+D (read-only bytes/files): sync_b0.bin, weights/manifest, historical npy/JSON, existing reference scripts.
+C+: PC N0..N5 recomputation, BA closed-form cross-check against Stage72 PE slots, corrected SE/G/op29 arithmetic.
+U: silicon B/A compare/select polarity, silicon G negative branch, silicon feat_pre, silicon 0x16030, hardware-bit-exact op29 sigmoid.
+PC_BA_stream is not hardware. R3 0.999817 is R3 camera data, not A7R3A acceptance.
+No weights/input were tuned to fit 0.999817. No 1-5 LSB rounding polishing was added.
+
+7. Artifacts and SHA256 (tracked inputs)
+------------------------------------------------------------------------------------------------
+backbone_work/run_ba_featpre_score.py (this script)
+backbone_work/sync_feat_pre_ba.npy
+backbone_work/sync_feat_se_ba.npy
+backbone_work/sync_hidden100_ba.npy
+backbone_work/sync_feat_se_ref_stage73recheck.npy
+E:\Agent\A7R3A-ba-featpre-score-20261228.json
+E:\Agent\A7R3A-ba-featpre-score-20261228.txt (this report)
+64DB157462D06BF0EE4C8793A6FCBFE3CDEEB1D56D2C86F26843B17207398CC0  另一位R3开发者协助\live_aed_dumps\sync_b0.bin
+AD4EB6767BFC1630EB018FF20A1416EB38D4A6C8496AE35685F416D0325AE49B  backbone_work\sync_feat_pre.npy
+298FF748356F7092E6F2C6F7907DA078E70160B47B13A4ECE440120F50A153C7  backbone_work\sync_feat_se_6core.npy
+0F49D8FE09F1019854D3C70C61F62E48BB81665F5254964C7AE82DBAEC7415F9  backbone_work\sync_hidden_pc.npy
+1B83407B2852D6D03193086744D7C04FFB29920EEB90375E440DB180AA165BE1  A7R3A-N6-5x5-featpre-20261228.json
+150872DE50ABE3C76A7EE1C019A948569787262753214B58341D5F24AEA2BA9A  a7r3a_aed_ref.py
+C40BFA4758F5C3FC785085EF268EA3E73E37C675013D99C4BBF1DC4CC4772896  另一位R3开发者协助\sa_aed_pc_proto.py
+
+8. One-line result
+------------------------------------------------------------------------------------------------
+Propagating C+ BA feat_pre through corrected SE/G/op29 changes hidden49 2081->2081 and score 6.416567544e-07->6.414703648e-07; it cannot explain R3 0.999817. Proceed to Task B.

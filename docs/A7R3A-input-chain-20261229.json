@@ -1,0 +1,478 @@
+{
+  "stage": "A7R3A Stage74 Task B input-chain audit",
+  "date": "2026-12-29",
+  "scope": "PC-only; no camera/firmware load/Flash write/training/package",
+  "evidence": "D=file bytes/instructions; C+=host model with HW dump constraints; U=unknown",
+  "hash_manifest": {
+    "sync3_b0_sha256": "3544460F5FE3C6A7B26B27E18C9903A309EE9BB51F1E56B1E537C6B392F5DA54",
+    "sync3_b1_sha256": "CDCC74170A9A8D02774BD030054AAF923F5AD086753CF20B48E279A687E03C3D",
+    "sync3_sa5_sha256": "B7B1D676DB3E0EABFA79B291A5161849C227D52E6EAA3803A9B5B67EDDBF2891",
+    "sync_b0_sha256": "64DB157462D06BF0EE4C8793A6FCBFE3CDEEB1D56D2C86F26843B17207398CC0",
+    "aed_b0_roi_sha256": "8978D963B0DBA7EE4659C248CF2BCA1053BA4C007E43E569B6CBB5F52D8F11F0"
+  },
+  "aed_driver_headers": {
+    "sync3": {
+      "score": 0.999847412109375,
+      "score_u32_hex": "0x3f7ff600",
+      "roi_halfwords": [
+        164,
+        91,
+        104,
+        104
+      ],
+      "roi_convention": "C+/U: likely centre (x,y) + width/height; Stage-A uses first two as crop centre, last two as warp box"
+    },
+    "sync2": {
+      "score": 0.99505615234375,
+      "roi_halfwords": [
+        48,
+        110,
+        96,
+        96
+      ]
+    }
+  },
+  "hw_sync3_self_consistency": {
+    "f42_npy_equals_dump_extract": true,
+    "canvas_to_h4pre_mean_corr": 0.999999,
+    "canvas_to_h4pre_mae": 0.191,
+    "h4pre_to_f42_mean_corr": 0.999999,
+    "h4pre_to_f42_mae": 0.953
+  },
+  "hw_sync2_mixed_snapshot": {
+    "canvas_to_h4pre_mean_corr": 0.671797,
+    "canvas_to_h4pre_mae": 58.612,
+    "h4pre_to_f42_mean_corr": 0.434322,
+    "h4pre_to_f42_mae": 322.886
+  },
+  "r3_0_9555_provenance": {
+    "formula": "np.corrcoef(pc_N3op0_canvas.ravel(), hw_N3op0_canvas.ravel()) and per-channel 28x28 Pearson",
+    "tensor_shape": [
+      12,
+      28,
+      28
+    ],
+    "input_crop": {
+      "origin_xy": [
+        101,
+        31
+      ],
+      "size_wh": [
+        106,
+        106
+      ],
+      "center_xy": [
+        154,
+        84
+      ]
+    },
+    "x64": "PIL.Image.BILINEAR 106->64 then int16 <<7",
+    "x32": "proto resize_spatial linspace 64->32 then rint",
+    "matches_r3_doc": true,
+    "r3_doc_claimed": {
+      "overall": 0.9555,
+      "per_channel": [
+        0.882,
+        0.932
+      ]
+    }
+  },
+  "n3_canvas_declared_roi_center164_91_size104": {
+    "per_channel_corr": [
+      0.028511,
+      0.19342,
+      0.120481,
+      0.204737,
+      0.018613,
+      0.051773,
+      -0.001026,
+      -0.021178,
+      0.052816,
+      -0.052781,
+      0.025836,
+      0.035489
+    ],
+    "mean_corr": 0.054724,
+    "min_corr": -0.052781,
+    "max_corr": 0.204737,
+    "overall_corr": 0.633563,
+    "per_channel_mae": [
+      939.042,
+      981.602,
+      1032.645,
+      900.182,
+      1243.934,
+      866.083,
+      925.339,
+      848.31,
+      915.458,
+      842.932,
+      854.603,
+      1011.209
+    ],
+    "mean_mae": 946.778,
+    "per_channel_std_ratio": [
+      0.8121,
+      0.7308,
+      0.7087,
+      0.8154,
+      0.7757,
+      0.7291,
+      0.6402,
+      0.8057,
+      0.7649,
+      0.8028,
+      0.8135,
+      0.7592
+    ],
+    "mean_std_ratio": 0.7632
+  },
+  "n3_canvas_declared_roi_corner_warp": {
+    "per_channel_corr": [
+      0.052367,
+      0.178011,
+      0.164113,
+      0.165776,
+      0.031521,
+      0.022715,
+      0.015918,
+      0.00142,
+      0.013548,
+      -0.053291,
+      0.011954,
+      0.017511
+    ],
+    "mean_corr": 0.051797,
+    "min_corr": -0.053291,
+    "max_corr": 0.178011,
+    "overall_corr": 0.620614,
+    "per_channel_mae": [
+      946.871,
+      1008.494,
+      1020.231,
+      935.704,
+      1271.208,
+      882.763,
+      957.304,
+      862.038,
+      913.195,
+      847.68,
+      875.696,
+      1056.815
+    ],
+    "mean_mae": 964.833,
+    "per_channel_std_ratio": [
+      0.8578,
+      0.7691,
+      0.7876,
+      0.8935,
+      0.8409,
+      0.7664,
+      0.73,
+      0.85,
+      0.8333,
+      0.8225,
+      0.8563,
+      0.7983
+    ],
+    "mean_std_ratio": 0.8171
+  },
+  "n3_canvas_tensor_matched_crop_101_31_106_pil": {
+    "per_channel_corr": [
+      0.931149,
+      0.929025,
+      0.909581,
+      0.927568,
+      0.922512,
+      0.919865,
+      0.895651,
+      0.897068,
+      0.890674,
+      0.881977,
+      0.885117,
+      0.912192
+    ],
+    "mean_corr": 0.908532,
+    "min_corr": 0.881977,
+    "max_corr": 0.931149,
+    "overall_corr": 0.955535,
+    "per_channel_mae": [
+      275.204,
+      316.356,
+      435.848,
+      322.556,
+      371.983,
+      333.205,
+      370.12,
+      283.773,
+      453.333,
+      304.228,
+      322.564,
+      340.24
+    ],
+    "mean_mae": 344.118,
+    "per_channel_std_ratio": [
+      0.8577,
+      0.8392,
+      0.756,
+      0.7986,
+      0.843,
+      0.7759,
+      0.6787,
+      0.8681,
+      0.8119,
+      0.8329,
+      0.7694,
+      0.8348
+    ],
+    "mean_std_ratio": 0.8055
+  },
+  "n3_canvas_tensor_matched_crop_101_31_106_corner": {
+    "per_channel_corr": [
+      0.925563,
+      0.926127,
+      0.919982,
+      0.919181,
+      0.941632,
+      0.92046,
+      0.911054,
+      0.91256,
+      0.917453,
+      0.892199,
+      0.903534,
+      0.938939
+    ],
+    "mean_corr": 0.919057,
+    "min_corr": 0.892199,
+    "max_corr": 0.941632,
+    "overall_corr": 0.965313,
+    "per_channel_mae": [
+      296.017,
+      328.835,
+      371.63,
+      294.77,
+      332.291,
+      302.705,
+      335.575,
+      270.314,
+      305.57,
+      281.895,
+      301.963,
+      317.209
+    ],
+    "mean_mae": 311.565,
+    "per_channel_std_ratio": [
+      0.9033,
+      0.8969,
+      0.8225,
+      0.8758,
+      0.8915,
+      0.8117,
+      0.7928,
+      0.9196,
+      0.8605,
+      0.8553,
+      0.8278,
+      0.8967
+    ],
+    "mean_std_ratio": 0.8629
+  },
+  "x32_variants_at_matched_crop": {
+    "linspace_x64": {
+      "h3a_vs_hw_canvas": {
+        "mean_corr": 0.919057,
+        "min_corr": 0.892199,
+        "max_corr": 0.941632,
+        "overall_corr": 0.965313
+      },
+      "h2_vs_hw_h2": {
+        "mean_corr": 0.93963,
+        "min_corr": 0.896896,
+        "mean_mae": 233.447
+      },
+      "full_chain": {
+        "score": 0.9998019933700562,
+        "acc29": 2235025,
+        "h49": 24
+      }
+    },
+    "avg2_x64": {
+      "h3a_vs_hw_canvas": {
+        "mean_corr": 0.923478,
+        "min_corr": 0.89826,
+        "max_corr": 0.941924,
+        "overall_corr": 0.966819
+      },
+      "h2_vs_hw_h2": {
+        "mean_corr": 0.944381,
+        "min_corr": 0.913357,
+        "mean_mae": 222.285
+      },
+      "full_chain": {
+        "score": 0.9997550249099731,
+        "acc29": 2179857,
+        "h49": 44
+      }
+    },
+    "PIL_106to32": {
+      "h3a_vs_hw_canvas": {
+        "mean_corr": 0.919276,
+        "min_corr": 0.892996,
+        "max_corr": 0.941097,
+        "overall_corr": 0.964653
+      },
+      "h2_vs_hw_h2": {
+        "mean_corr": 0.939859,
+        "min_corr": 0.89719,
+        "mean_mae": 235.944
+      },
+      "full_chain": {
+        "score": 0.9995729923248291,
+        "acc29": 2033539,
+        "h49": 96
+      }
+    },
+    "sub_even_x64": {
+      "h3a_vs_hw_canvas": {
+        "mean_corr": 0.862542,
+        "min_corr": 0.805209,
+        "max_corr": 0.917259,
+        "overall_corr": 0.943512
+      },
+      "h2_vs_hw_h2": {
+        "mean_corr": 0.914393,
+        "min_corr": 0.876771,
+        "mean_mae": 284.817
+      },
+      "full_chain": {
+        "score": 0.9998459815979004,
+        "acc29": 2301972,
+        "h49": 0
+      }
+    },
+    "PIL_b1_212to32": {
+      "h3a_vs_hw_canvas": {
+        "mean_corr": 0.916116,
+        "min_corr": 0.885332,
+        "max_corr": 0.94088,
+        "overall_corr": 0.964276
+      },
+      "h2_vs_hw_h2": {
+        "mean_corr": 0.951184,
+        "min_corr": 0.924707,
+        "mean_mae": 208.577
+      },
+      "full_chain": {
+        "score": 0.9998239874839783,
+        "acc29": 2265433,
+        "h49": 13
+      }
+    }
+  },
+  "sync_b0_x64_pil_vs_corner": {
+    "maxabs": 5760,
+    "mae": 543.3515625,
+    "exact_fraction": 0.093994140625,
+    "nonzero_count": 3711
+  },
+  "sync_b0_scores": {
+    "pil_x64_linspace_plus": {
+      "score": 0.9996560215950012,
+      "acc29": 2090371,
+      "h49": 64
+    },
+    "corner_x64_linspace_minus": {
+      "score": 0.9998279809951782,
+      "acc29": 2272109,
+      "h49": 0
+    },
+    "corner_x64_avg2_minus": {
+      "score": 0.9998199939727783,
+      "acc29": 2259800,
+      "h49": 6
+    },
+    "hardware_w0": 0.999817,
+    "hardware_source": "sync_w0.bin / sync_meta.json"
+  },
+  "n2_pooling_at_matched_crop": {
+    "floor_avg": {
+      "mean_corr": 0.93963,
+      "min_corr": 0.896896,
+      "overall_corr": 0.965468,
+      "mae": 233.447,
+      "mean_std_ratio": 0.9268
+    },
+    "rint_avg": {
+      "mean_corr": 0.939604,
+      "min_corr": 0.896846,
+      "overall_corr": 0.965454,
+      "mae": 233.511,
+      "mean_std_ratio": 0.9267
+    },
+    "trunc_avg": {
+      "mean_corr": 0.939655,
+      "min_corr": 0.896898,
+      "overall_corr": 0.965469,
+      "mae": 233.426,
+      "mean_std_ratio": 0.9266
+    },
+    "round2_avg": {
+      "mean_corr": 0.939651,
+      "min_corr": 0.896842,
+      "overall_corr": 0.965464,
+      "mae": 233.48,
+      "mean_std_ratio": 0.9267
+    },
+    "max": {
+      "mean_corr": 0.80137,
+      "min_corr": 0.453597,
+      "overall_corr": 0.835594,
+      "mae": 671.155,
+      "mean_std_ratio": 1.1554
+    },
+    "sample00": {
+      "mean_corr": 0.78176,
+      "min_corr": 0.517241,
+      "overall_corr": 0.8747,
+      "mae": 457.573,
+      "mean_std_ratio": 1.0425
+    },
+    "sample01": {
+      "mean_corr": 0.780716,
+      "min_corr": 0.661859,
+      "overall_corr": 0.873355,
+      "mae": 461.415,
+      "mean_std_ratio": 1.0866
+    },
+    "sample10": {
+      "mean_corr": 0.794874,
+      "min_corr": 0.635137,
+      "overall_corr": 0.8867,
+      "mae": 442.77,
+      "mean_std_ratio": 1.0663
+    },
+    "sample11": {
+      "mean_corr": 0.784982,
+      "min_corr": 0.645013,
+      "overall_corr": 0.874797,
+      "mae": 459.788,
+      "mean_std_ratio": 1.0511
+    }
+  },
+  "n1_x32_external_boundary": {
+    "firmware_sha256": "A3E0D18DEA450B1FAF49ACE7CBA0BA1EB1CD3F118B88D21E076438B584A2E93D",
+    "u32_0x99009300_occurrences": 1,
+    "occurrence_file_offsets_hex": [
+      "0x1056c"
+    ],
+    "interpretation": "single N1 literal-pool field at file 0x1056c; no writer in sa_aed; external job must fill 0x99009300"
+  },
+  "conclusions": [
+    "R3 0.9555/per-channel 0.882..0.932 is exactly reproduced by a 106x106 crop at (101,31) with PIL bilinear x64 + linspace x32, not by AedDriver 0x2c ROI (164,91,104,104).",
+    "Declared ROI crop (164,91,104,104) gives per-channel ~0.05 and overall ~0.63; it cannot support the 0.9555 claim.",
+    "Hardware corner warp (x64 x128, no half-pixel/align) raises sync_b0 PC score from 0.999656 to 0.999828 vs HW 0.999817; difference is substantive (maxabs 5760 etc), not 1 LSB.",
+    "N2 pooling is decisively average (2x2) vs max/sample; floor/rint/trunc/round2 differ below ~5e-5 and remain U.",
+    "N1 x32 producer is external; at the matched crop linspace gives score 0.999802, avg2 gives 0.999755 while avg2 has slightly higher h2 corr; neither is proven as the silicon grid.",
+    "AedDriver ROI-field-to-crop semantics and same-execId b0/SA5 synchronization remain U; require a new synchronized dump."
+  ]
+}

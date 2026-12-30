@@ -1,0 +1,177 @@
+A7R3A“自己写的 AED”格式、加载方式与实测现象
+====================================================================
+日期：2026-12-27
+更正说明：上一份文档把“自写 AED”误当成自训 surrogate；结合
+“运行后狗眼、猫眼消失”的现象，工作区记录最匹配的是 2026-12-25 的
+zero5x5 自写异值副本（sa_aed_zero5x5.bin）。本文件以它为主对象，
+同时单列 zero_fc_29_30 与 surrogate 作对照，避免再次混对象。
+
+一、结论
+--------------------------------------------------------------------
+1. 最可能对应的“自写 AED”：
+   E:\Agent\a7r3a-research\af-next\device-test-20261225\payloads\sa_aed_zero5x5.bin
+   大小：1,080,708 B
+   MD5：3e5933fdb22203095b74ec247c4cc727
+   SHA-256：fa6bc50f268e8ee26ac7886643f261741ae9bf9024ad6f1078018801b300a941
+
+2. 格式：
+   仍是 Sony SABIN 容器布局的 sa_aed.bin，不是 ONNX/TFLite/PyTorch，
+   也不是裸内存镜像。magic 0x91130AAA，version 5，tag SA_AED__0x0C，
+   前 512 B 容器头与原版逐字节一致；只修改了权重/偏置记录区。
+
+3. 加载方式：
+   RAM-only。上传到相机 /tmp_bt/sa_aed.bin（tmpfs 内存文件系统），
+   再 bind mount 覆盖 /usr/sabin/sa_aed.bin；没有写 /usr 原文件，没有写 Flash。
+   卸载后 /usr/sabin/sa_aed.bin 的 MD5 恢复为原版
+   4c22de8c53b0a77f63e843bd7675f401。
+
+4. 实测现象：
+   - 最终复验：动物眼 AF 缺失；人脸、人眼正常。
+   - 你此前口述的“狗眼、猫眼均消失”与“动物眼 AF 缺失”方向一致：
+     狗眼缺失有日志直接记录；猫眼消失目前是用户口述级 U，
+     工作区没有猫的单独测试记录。
+   - 第一轮曾出现“人眼、人脸、狗眼均无反应”，但当时菜单设置错误；
+     纠正设置后复测为“仅动物眼 AF 缺失，人眼/人脸正常”，以纠正后为准。
+
+二、这个“自写 AED”是怎么来的、改了什么
+--------------------------------------------------------------------
+生成脚本：
+  E:\Agent\a7r3a-research\af-next\device-test-20261225\make_zero5x5_payload.py
+元数据：
+  E:\Agent\a7r3a-research\af-next\device-test-20261225\payloads\sa_aed_zero5x5_meta.json
+
+脚本从原版 sa_aed.bin 复制，校验源文件 SHA-256 后，只对以下两段清零：
+  0x6D9A0..0x90D20
+  0x90D38..0x90D78
+覆盖：Stage12 records 7–15 + 17，即五个 5×5 权重数组和五个 32-int16 偏置向量。
+清零区总长：144,320 B
+相对原版实际改变字节：68,037 B（部分原值本来就是 0）
+文件大小不变：1,080,708 B
+
+说明：它是“在原 SABIN 文件里改写权重数值”的自写 payload，
+不是重写了一个可执行程序，也不是训练得到的模型。
+
+三、加载日志：确认是内存加载，不是写 Flash
+--------------------------------------------------------------------
+实际挂载过多次，关键日志：
+  upload_and_mount_zero5x5_output.txt / output2.txt
+  upload_and_mount_zero5x5_recheck.txt
+  upload_and_mount_zero5x5_recheck2.txt
+  zero5x5_after_test_check.txt
+  zero5x5_recheck_after_test_check.txt
+  zero5x5_recheck2_after_test_check.txt
+
+日志步骤（以最后两次复验为例）：
+  1. busybox mount -t tmpfs -o size=16m tmpfs /tmp_bt
+  2. 上传 /tmp_bt/sa_aed.bin，MD5 = 3e5933fdb22203095b74ec247c4cc727
+  3. chown 57285:1000、chmod 644、touch -t 202103230000
+  4. busybox mount -o bind /tmp_bt/sa_aed.bin /usr/sabin/sa_aed.bin → BIND_RC_0
+  5. /proc/mounts 出现：
+     tmpfs /usr/sabin/sa_aed.bin tmpfs rw,relatime,size=16384k 0 0
+  6. 测试后 ls -lu /tmp_bt/sa_aed.bin：atime 变成 1970-01-01 02:45 / 02:52，
+     mtime 仍为 2021-03-23，证明文件被读取过。
+  7. busybox md5sum /usr/sabin/sa_aed.bin：
+     3e5933fdb22203095b74ec247c4cc727（挂载点看到零 5×5 副本）
+  8. umount /usr/sabin/sa_aed.bin → UM1_RC_0
+     umount /tmp_bt → UM2_RC_0
+     grep -F sa_aed /proc/mounts → POST_GREP_RC_1（无残留）
+  9. 再 md5sum /usr/sabin/sa_aed.bin：
+     4c22de8c53b0a77f63e843bd7675f401（原版恢复）
+
+结论：候选只在 tmpfs 内存里，通过 bind mount 临时覆盖路径；没有写 Flash。
+原始固件文件未被改写，卸载即可恢复。
+
+四、实测现象（重点补齐）
+--------------------------------------------------------------------
+1. 2026-12-25 第一轮（设置未纠正）
+   现象：人眼、人脸、狗眼 AF 均无反应。
+   该轮受菜单/模式设置影响，后续被判定为设置有误，不能作为可靠映射结论；
+   相机断电重启且原版恢复后功能恢复。
+
+2. 纠正设置后的 zero5x5 复验（定案）
+   日志：upload_and_mount_zero5x5_recheck.txt / zero5x5_recheck_after_test_check.txt
+   记录：2026-12-25 02:43 挂载，02:45:44 插回检查。
+   现象：狗眼 AF 功能缺失；人眼、人脸正常。
+   依据：README.md 第 13–15 节。
+
+3. 最终按菜单互斥切换的复验（定案）
+   日志：upload_and_mount_zero5x5_recheck2.txt / zero5x5_recheck2_after_test_check.txt
+   操作：拔 USB → 切到动物眼部 AF 模式测狗眼 → 切到人脸/人眼 AF 模式测人眼/人脸 → 插回。
+   记录：2026-12-25 02:50 挂载，02:52:52 插回检查。
+   现象：动物眼 AF 缺失；人脸、人眼正常（并确认测试狗眼时确实处于动物模式）。
+   卸载后原版 MD5 恢复，无残留。
+
+4. 关于“狗眼、猫眼均消失”
+   D02 F08 记录的是用户自述：自己只写过一次 AED 程序，运行后狗眼、猫眼均消失。
+   与 zero5x5 的现象方向一致。但要分清证据：
+   - 狗眼 AF 缺失：日志有明确记录，定案；
+   - 猫眼消失：用户口述级 U，现有 README 没有猫的单独测试行；
+   - 人眼/人脸：日志记录正常。
+   不能把“猫眼消失”写成已由设备日志独立验证的 D 级事实。
+
+五、另一个同样造成“动物眼 AF 缺失”的自写候选
+--------------------------------------------------------------------
+如果“自写 AED”指的是只清零 FC29/30，而不是五个 5×5 分支，那么：
+  文件：payloads\ablations\sa_aed_zero_fc_29_30.bin
+  MD5：155b1be113298f7850cb2b3cb78bb432
+  SHA-256：25a1752df0a2d6c1f091bd241164940b639aaef854df6e2c73c0434053634d0f
+  改动：186 B；清零 records 29/30（100→1 输出头+偏置）
+  实测现象：动物模式“动物眼 AF 功能缺失”；人类模式“人脸识别、人眼 AF 正常”
+  日志：upload_and_mount_zero_fc_29_30.txt / zero_fc_29_30_after_test_check.txt
+  同样 tmpfs+bind mount RAM-only，卸载后原版 MD5 恢复。
+它与 zero5x5 的现象相同，但文件更小、改动更局部。
+工作区无法仅凭你的简短描述在两者间绝对判定；从“五个 5×5 都归零”
+的实验身份看，zero5x5 更符合“我们自己写的那个 AED”。
+
+六、与自训 surrogate 的区别（避免再混）
+--------------------------------------------------------------------
+上一份文档写的 surrogate 是“自己训练权重”的模型，不是本次现象的对象。
+两次 surrogate 实测记录的现象均为：
+  人脸、人眼正常；鸟眼不识别；狗眼正常（未报告异常）。
+  - 全量 CUB 代理：surrogate_real_eye_coord_unverified.bin
+    MD5 3b4c15bf92f80151f48956567fdb6da1
+  - 负样本增强：surrogate_real_eye_neg_unverified.bin
+    MD5 7fd067d9384cad03617e7b14a9de164d
+因此“狗眼、猫眼消失”与 surrogate 的正式记录不一致；
+surrogate 应单列为“训练权重试装：鸟不识别、狗正常”，不要混入 zero5x5 现象。
+
+七、校验和缺口（仍须保留）
+--------------------------------------------------------------------
+现有解析器对 zero5x5 检查：
+  SUM32 stored = 0x76dff6bc（原版值）
+  SUM32 computed = 0xf8c22bf5
+  → FAIL（Sum32 mismatch）
+原因：make_zero5x5_payload.py 只清零权重区，不更新容器校验字段。
+同样，zero_fc_29_30 及其它手改候选也未重算 SUM32。
+
+证据边界：
+- zero5x5 有 atime 读取记录，并且有“仅动物眼 AF 缺失”的功能性现象，
+  这比单纯 atime 更强，支持相机确实读取并使用了该副本；
+- 但文件本身的 SUM32 不合法，说明它不能算“校验完整的 SABIN 包”。
+  后续若要做正式包，必须查清相机加载器是否校验 SUM32、字段覆盖范围
+  与重算方法。
+
+八、一句话回答
+--------------------------------------------------------------------
+那个导致狗眼/猫眼等动物眼 AF 消失的“自写 AED”，最可能是
+sa_aed_zero5x5.bin：Sony SABIN 布局的 sa_aed.bin（1,080,708 B，
+MD5 3e5933fdb22203095b74ec247c4cc727），只清零五个 5×5 权重/偏置记录；
+通过 tmpfs + bind mount 做 RAM-only 加载，没有写 Flash；卸载后原版 MD5
+4c22de8c53b0a77f63e843bd7675f401 已恢复。实测现象为动物眼 AF 缺失、
+人脸/人眼正常；狗眼缺失有日志，猫眼消失为用户口述级 U。
+
+九、引用文件
+--------------------------------------------------------------------
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\README.md
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\make_zero5x5_payload.py
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\payloads\sa_aed_zero5x5.bin
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\payloads\sa_aed_zero5x5_meta.json
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_zero5x5_recheck2.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\zero5x5_recheck2_after_test_check.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\zero5x5_after_test_check.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_zero_fc_29_30.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\zero_fc_29_30_after_test_check.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\surrogate_all_diagnostic.md
+- E:\Agent\a7r3a-research\af-next\native-aed-20261225\reports\negative_aug_training_result.md
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_payload.py
+- E:\Agent\a7r3a-research\af-next\liveview-stage64\third_party\prism\tools\research\zima_dsp_isa.py

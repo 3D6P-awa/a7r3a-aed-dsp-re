@@ -1,0 +1,398 @@
+A7R3A sa_aed.bin 全部 overlay 静态盘点
+日期：2026-12-27
+修订1：新增尾部PE codebook表识别(136数组全部有效)；尾部不再计入未归类；未归类大区间仅余N6两段。
+范围：只读原版二进制/既有静态解析；未连相机、未写Flash、未执行固件。
+证据等级：已确认D=原版字节/解析器/段表/字面量；推测/U=语义或调用者未闭合。
+
+==============================================================================
+0. 文件与 primary 子镜像
+==============================================================================
+文件：sa_aed.bin，1080708 B (0x107D84)
+MD5：4c22de8c53b0a77f63e843bd7675f401
+SHA-256：a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d
+top primary：file_offset=0x200，len=0x107B80 (1080192B)，end=0x107D80
+  entry_va=0x4000，isa_class=0x3442，core_mask=0x3F，payload_offset=0x350
+  primary DmaSegment 源覆盖（绝对文件偏移）：
+    seg 0 mem_flat  pe=None file=[0x550,0x1970) size=0x1420 dst=0x800
+    seg 1 mem_flat  pe=None file=[0x1970,0x1B40) size=0x1D0 dst=0x4000
+    seg 2 mem_flat  pe=None file=[0x1B40,0x1D10) size=0x1D0 dst=0x4800
+    seg 3 mem_flat  pe=None file=[0x1D10,0x1EE0) size=0x1D0 dst=0x5000
+    seg 4 mem_flat  pe=None file=[0x1EE0,0x20B0) size=0x1D0 dst=0x8000
+    seg 5 mem_flat  pe=None file=[0x20B0,0x2280) size=0x1D0 dst=0x8800
+    seg 6 pe_vliw3  pe=37   file=[0x2280,0x25F8) size=0x378 dst=0x4000000
+    seg 7 pe_vliw3  pe=37   file=[0x2280,0x25F8) size=0x378 dst=0x4001000
+    seg 8 pe_vliw3  pe=37   file=[0x2280,0x25F8) size=0x378 dst=0x4002000
+    seg 9 pe_vliw3  pe=37   file=[0x2280,0x25F8) size=0x378 dst=0x4003000
+    seg10 pe_vliw3  pe=37   file=[0x2280,0x25F8) size=0x378 dst=0x4004000
+    seg11 pe_vliw3  pe=37   file=[0x2280,0x25F8) size=0x378 dst=0x4005000
+  primary已确认：6个scalar mem_flat段(0x800/0x4000/0x4800/0x5000/0x8000/0x8800) + 6份37-bundle PE codebook，
+  37-bundle主kernel=2D Q23 affine-warp/Q12 bilinear；只作primary kernel，不用于nested6 AED眼网络。
+  推测/U：primary的运行期外部调用者(sa manager/ODL)未在本次静态盘点中逐条闭合。
+
+==============================================================================
+1. 八个 nested overlay 总表
+==============================================================================
+列说明：header文件偏移为nested子镜像起点；window base为加载SA窗口VA；window file为该窗口在文件中的范围。
+调用者1=窗口内boot stub调用关系(Stage58已确认)；外部加载器/选择器U。
+
+ov | hdr_file | len(B) | end | windowVA | window_file | win_len | core | scalar/PE | boot(init,main,cleanup,tail)
+-----------------------------------------------------------------------------------------------------------------
+N0 | 0x2600 | 48832 (0xBEC0) | 0xE4C0 | 0x50800000 | 0x2900..0x6A00 | 0x4100 | 0xF | 3/4 (cb0=128,cb1=125) | 0x50802638, 0x50800428, 0x5080265c, 0x5080037c
+N1 | 0xE500 | 20720 (0x50F0) | 0x135F0 | 0x51000000 | 0xE800..0x10F80 | 0x2780 | 0xF | 3/4 (cb0=97,cb1=94) | 0x51001b44, 0x510002e0, 0x51001b68, 0x51000234
+N2 | 0x13600 | 57536 (0xE0C0) | 0x216C0 | 0x51800000 | 0x13980..0x16D00 | 0x3380 | 0x3F | 5/6 (cb0=120,cb1=117) | 0x5180299c, 0x51800444, 0x518029c0, 0x51800398
+N3 | 0x21700 | 71184 (0x11610) | 0x32D10 | 0x52000000 | 0x21A00..0x29A00 | 0x8000 | 0xF | 3/4 (cb0=120,cb1=117) | 0x5200368c, 0x520006bc, 0x520036b0, 0x52000610
+N4 | 0x32D80 | 65296 (0xFF10) | 0x42C90 | 0x52800000 | 0x33100..0x38C80 | 0x5B80 | 0x3F | 5/6 (cb0=78,cb1=75) | 0x52802f64, 0x528004f4, 0x52802f88, 0x52800448
+N5 | 0x42D00 | 140048 (0x22310) | 0x65010 | 0x53000000 | 0x43080..0x4CC00 | 0x9B80 | 0x3F | 5/6 (cb0=120,cb1=117) | 0x53004a0c, 0x53000e14, 0x53004a30, 0x53000d68
+N6 | 0x65080 | 530320 (0x81790) | 0xE6810 | 0x53800000 | 0x65400..0xD6300 | 0x70F00 | 0x3F | 5/6 (cb0=113,cb1=110) | 0x53805684, 0x53800710, 0x538056a8, 0x53800664
+N7 | 0xE6880 | 136320 (0x21480) | 0x107D00 | 0x54000000 | 0xE6C00..0xFA180 | 0x13580 | 0x3F | 5/6 (cb0=128,cb1=128) | 0x54005938, 0x540007c8, 0x5400595c, 0x54000684
+
+窗口VA字面量交叉引用（u32对齐字节事实；只证明字面量出现，不证明分支/调用关系；关系U）：
+ov | windowVA | 本overlay次数 | 其他overlay次数 | 其他overlay分布
+N0 | 0x50800000 | 1 | 0 | -
+N1 | 0x51000000 | 1 | 19 | N2:6, N3:4, N4:1, N5:8
+N2 | 0x51800000 | 1 | 0 | -
+N3 | 0x52000000 | 5 | 21 | N2:6, N4:1, N5:14
+N4 | 0x52800000 | 1 | 0 | -
+N5 | 0x53000000 | 8 | 27 | N2:12, N3:8, N4:1, N6:6
+N6 | 0x53800000 | 1 | 0 | -
+N7 | 0x54000000 | 1 | 13 | N2:6, N3:4, N4:1, N5:2
+说明：本overlay内的出现含子镜像头部自引用；跨overlay引用是候选调用/分发表线索，需反汇编确认。
+
+已确认(D)：
+  - 8个overlay均为isa_class=0x3442、entry_va=0x800字段、窗口基址=0x50800000+0x800000*i。
+  - 每个窗口起始有boot stub；上表boot四项是窗口内已确认调用/尾跳地址，不是外部调用者地址。
+  - N6窗口对应文件0x65400..0xD6300，F/前端/stage11/record表/record数据在此窗口或同overlay内。
+推测/U：
+  - 外部谁选择/加载N0..N7(ODL/SA manager/overlay dispatcher)未逐条确认；
+  - entry_va=0x800是字段/加载目的之一，不代表已执行入口；实际窗口入口是windowVA的boot stub。
+
+==============================================================================
+2. 每overlay段明细（绝对文件偏移/大小/加载目的）
+==============================================================================
+--- N0 hdr=0x2600 payload_abs=0x6A00 window=0x50800000 ---
+  seg 0 mem_flat  src_file=[0x6A00,0x7780) size=0xD80 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0x7780,0x84F0) size=0xD70 dst=0x1800 pe_bundles=None
+  seg 2 mem_flat  src_file=[0x84F0,0x9260) size=0xD70 dst=0x2800 pe_bundles=None
+  seg 3 pe_vliw3  src_file=[0x9260,0x9E60) size=0xC00 dst=0x4000000 pe_bundles=128
+  seg 4 pe_vliw3  src_file=[0x9E60,0xAA18) size=0xBB8 dst=0x4001000 pe_bundles=125
+  seg 5 pe_vliw3  src_file=[0x9E60,0xAA18) size=0xBB8 dst=0x4002000 pe_bundles=125
+  seg 6 pe_vliw3  src_file=[0x9E60,0xAA18) size=0xBB8 dst=0x4003000 pe_bundles=125
+
+--- N1 hdr=0xE500 payload_abs=0x10F80 window=0x51000000 ---
+  seg 0 mem_flat  src_file=[0x10F80,0x11660) size=0x6E0 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0x11660,0x11D30) size=0x6D0 dst=0x1800 pe_bundles=None
+  seg 2 mem_flat  src_file=[0x11D30,0x12400) size=0x6D0 dst=0x2800 pe_bundles=None
+  seg 3 pe_vliw3  src_file=[0x12400,0x12D18) size=0x918 dst=0x4000000 pe_bundles=97
+  seg 4 pe_vliw3  src_file=[0x12D18,0x135E8) size=0x8D0 dst=0x4001000 pe_bundles=94
+  seg 5 pe_vliw3  src_file=[0x12D18,0x135E8) size=0x8D0 dst=0x4002000 pe_bundles=94
+  seg 6 pe_vliw3  src_file=[0x12D18,0x135E8) size=0x8D0 dst=0x4003000 pe_bundles=94
+
+--- N2 hdr=0x13600 payload_abs=0x16D00 window=0x51800000 ---
+  seg 0 mem_flat  src_file=[0x16D00,0x17990) size=0xC90 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0x17990,0x18620) size=0xC90 dst=0x1800 pe_bundles=None
+  seg 2 mem_flat  src_file=[0x18620,0x192D0) size=0xCB0 dst=0x2800 pe_bundles=None
+  seg 3 mem_flat  src_file=[0x192D0,0x19F70) size=0xCA0 dst=0x8000 pe_bundles=None
+  seg 4 mem_flat  src_file=[0x19F70,0x1AC10) size=0xCA0 dst=0x9000 pe_bundles=None
+  seg 5 pe_vliw3  src_file=[0x1AC10,0x1B750) size=0xB40 dst=0x4000000 pe_bundles=120
+  seg 6 pe_vliw3  src_file=[0x1B750,0x1C248) size=0xAF8 dst=0x4001000 pe_bundles=117
+  seg 7 pe_vliw3  src_file=[0x1B750,0x1C248) size=0xAF8 dst=0x4002000 pe_bundles=117
+  seg 8 pe_vliw3  src_file=[0x1B750,0x1C248) size=0xAF8 dst=0x4003000 pe_bundles=117
+  seg 9 pe_vliw3  src_file=[0x1B750,0x1C248) size=0xAF8 dst=0x4004000 pe_bundles=117
+  seg10 pe_vliw3  src_file=[0x1B750,0x1C248) size=0xAF8 dst=0x4005000 pe_bundles=117
+
+--- N3 hdr=0x21700 payload_abs=0x29A00 window=0x52000000 ---
+  seg 0 mem_flat  src_file=[0x29A00,0x2A880) size=0xE80 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0x2A880,0x2B700) size=0xE80 dst=0x1800 pe_bundles=None
+  seg 2 mem_flat  src_file=[0x2B700,0x2C590) size=0xE90 dst=0x2800 pe_bundles=None
+  seg 3 pe_vliw3  src_file=[0x2C590,0x2D0D0) size=0xB40 dst=0x4000000 pe_bundles=120
+  seg 4 pe_vliw3  src_file=[0x2D0D0,0x2DBC8) size=0xAF8 dst=0x4001000 pe_bundles=117
+  seg 5 pe_vliw3  src_file=[0x2D0D0,0x2DBC8) size=0xAF8 dst=0x4002000 pe_bundles=117
+  seg 6 pe_vliw3  src_file=[0x2D0D0,0x2DBC8) size=0xAF8 dst=0x4003000 pe_bundles=117
+
+--- N4 hdr=0x32D80 payload_abs=0x38C80 window=0x52800000 ---
+  seg 0 mem_flat  src_file=[0x38C80,0x39630) size=0x9B0 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0x39630,0x39FF0) size=0x9C0 dst=0x1800 pe_bundles=None
+  seg 2 mem_flat  src_file=[0x39FF0,0x3A920) size=0x930 dst=0x2800 pe_bundles=None
+  seg 3 mem_flat  src_file=[0x3A920,0x3B2D0) size=0x9B0 dst=0x8000 pe_bundles=None
+  seg 4 mem_flat  src_file=[0x3B2D0,0x3BC80) size=0x9B0 dst=0x9000 pe_bundles=None
+  seg 5 pe_vliw3  src_file=[0x3BC80,0x3C3D0) size=0x750 dst=0x4000000 pe_bundles=78
+  seg 6 pe_vliw3  src_file=[0x3C3D0,0x3CAD8) size=0x708 dst=0x4001000 pe_bundles=75
+  seg 7 pe_vliw3  src_file=[0x3C3D0,0x3CAD8) size=0x708 dst=0x4002000 pe_bundles=75
+  seg 8 pe_vliw3  src_file=[0x3C3D0,0x3CAD8) size=0x708 dst=0x4003000 pe_bundles=75
+  seg 9 pe_vliw3  src_file=[0x3C3D0,0x3CAD8) size=0x708 dst=0x4004000 pe_bundles=75
+  seg10 pe_vliw3  src_file=[0x3C3D0,0x3CAD8) size=0x708 dst=0x4005000 pe_bundles=75
+
+--- N5 hdr=0x42D00 payload_abs=0x4CC00 window=0x53000000 ---
+  seg 0 mem_flat  src_file=[0x4CC00,0x4E140) size=0x1540 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0x4E140,0x4F670) size=0x1530 dst=0x2000 pe_bundles=None
+  seg 2 mem_flat  src_file=[0x4F670,0x50BC0) size=0x1550 dst=0x3800 pe_bundles=None
+  seg 3 mem_flat  src_file=[0x50BC0,0x52100) size=0x1540 dst=0x8000 pe_bundles=None
+  seg 4 mem_flat  src_file=[0x52100,0x53640) size=0x1540 dst=0x9800 pe_bundles=None
+  seg 5 pe_vliw3  src_file=[0x53640,0x54180) size=0xB40 dst=0x4000000 pe_bundles=120
+  seg 6 pe_vliw3  src_file=[0x54180,0x54C78) size=0xAF8 dst=0x4001000 pe_bundles=117
+  seg 7 pe_vliw3  src_file=[0x54180,0x54C78) size=0xAF8 dst=0x4002000 pe_bundles=117
+  seg 8 pe_vliw3  src_file=[0x54180,0x54C78) size=0xAF8 dst=0x4003000 pe_bundles=117
+  seg 9 pe_vliw3  src_file=[0x54180,0x54C78) size=0xAF8 dst=0x4004000 pe_bundles=117
+  seg10 pe_vliw3  src_file=[0x54180,0x54C78) size=0xAF8 dst=0x4005000 pe_bundles=117
+
+--- N6 hdr=0x65080 payload_abs=0xD6300 window=0x53800000 ---
+  seg 0 mem_flat  src_file=[0xD6300,0xD71F0) size=0xEF0 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0xD71F0,0xD80E0) size=0xEF0 dst=0x1800 pe_bundles=None
+  seg 2 mem_flat  src_file=[0xD80E0,0xD8FC0) size=0xEE0 dst=0x2800 pe_bundles=None
+  seg 3 mem_flat  src_file=[0xD8FC0,0xD9E90) size=0xED0 dst=0x8000 pe_bundles=None
+  seg 4 mem_flat  src_file=[0xD9E90,0xDAD60) size=0xED0 dst=0x9000 pe_bundles=None
+  seg 5 pe_vliw3  src_file=[0xDAD60,0xDB7F8) size=0xA98 dst=0x4000000 pe_bundles=113
+  seg 6 pe_vliw3  src_file=[0xDB7F8,0xDC248) size=0xA50 dst=0x4001000 pe_bundles=110
+  seg 7 pe_vliw3  src_file=[0xDB7F8,0xDC248) size=0xA50 dst=0x4002000 pe_bundles=110
+  seg 8 pe_vliw3  src_file=[0xDB7F8,0xDC248) size=0xA50 dst=0x4003000 pe_bundles=110
+  seg 9 pe_vliw3  src_file=[0xDB7F8,0xDC248) size=0xA50 dst=0x4004000 pe_bundles=110
+  seg10 pe_vliw3  src_file=[0xDB7F8,0xDC248) size=0xA50 dst=0x4005000 pe_bundles=110
+
+--- N7 hdr=0xE6880 payload_abs=0xFA180 window=0x54000000 ---
+  seg 0 mem_flat  src_file=[0xFA180,0xFB2C0) size=0x1140 dst=0x800 pe_bundles=None
+  seg 1 mem_flat  src_file=[0xFB2C0,0xFC400) size=0x1140 dst=0x2000 pe_bundles=None
+  seg 2 mem_flat  src_file=[0xFC400,0xFD550) size=0x1150 dst=0x3800 pe_bundles=None
+  seg 3 mem_flat  src_file=[0xFD550,0xFE6A0) size=0x1150 dst=0x8000 pe_bundles=None
+  seg 4 mem_flat  src_file=[0xFE6A0,0xFF7E0) size=0x1140 dst=0x9800 pe_bundles=None
+  seg 5 pe_vliw3  src_file=[0xFF7E0,0x1003E0) size=0xC00 dst=0x4000000 pe_bundles=128
+  seg 6 pe_vliw3  src_file=[0xFF7E0,0x1003E0) size=0xC00 dst=0x4001000 pe_bundles=128
+  seg 7 pe_vliw3  src_file=[0xFF7E0,0x1003E0) size=0xC00 dst=0x4002000 pe_bundles=128
+  seg 8 pe_vliw3  src_file=[0xFF7E0,0x1003E0) size=0xC00 dst=0x4003000 pe_bundles=128
+  seg 9 pe_vliw3  src_file=[0xFF7E0,0x1003E0) size=0xC00 dst=0x4004000 pe_bundles=128
+  seg10 pe_vliw3  src_file=[0xFF7E0,0x1003E0) size=0xC00 dst=0x4005000 pe_bundles=128
+
+==============================================================================
+3. 权重/记录引用区间（按overlay）
+==============================================================================
+已确认(D)：N6窗口内包含record0–37共38条记录；其余N0–N5,N7未发现record数据区间/描述符指针word(ptr_word)或record数据VA引用。
+  - 所有38条record ptr_word在全文件唯一命中；N6内rec_ptr_hits=38，rec_data_inside=38；其余overlay均为0。
+  - 记录数据区[0x6C158,0xD62C0)包含38条数据span，总计434,536B（另 descriptor表0x6AE90..0x6BF30）。
+  - N6记录族区间：
+      B权重/偏置相关 record0–6,16,27,37: 10条, 区间并集跨度[0x6C158,0xD62C0)，各条sum=7800B（逐条区间见Stage69 records69.json）
+      A conv5权重/偏置 record7–15,17: 10条, 区间并集跨度[0x6D9A0,0x90D78)，各条sum=144320B（逐条区间见Stage69 records69.json）
+      SE候选 record18–19: 2条, 区间并集跨度[0x90D78,0x93208)，各条sum=9360B（逐条区间见Stage69 records69.json）
+      record20–21: 2条, 区间并集跨度[0x93208,0xD5310)，各条sum=270600B（逐条区间见Stage69 records69.json）
+      FC头/bias record22–26,28–36（不含record27）: 14条, 区间并集跨度[0xD5310,0xD62A8)，各条sum=2456B（逐条区间见Stage69 records69.json）
+  分组核对：5族共38条、各条span合计434,536B，与38条record合计一致。
+  注：以上B/A/SE/FC族名是既有形状与指针研究得到的‘候选角色’；偏移/span是已确认D。
+
+全部38条record逐条区间（绝对文件偏移；D）：
+rec | file_range | span(B) | 候选角色
+---:|------------|--------:|---------
+00 | 0x6C158..0x6C758 | 1536 | B权重[12,64]候选
+01 | 0x6C758..0x6CD58 | 1536 | B权重[12,64]候选
+02 | 0x6CD58..0x6CD70 | 24 | B bias[12]候选（配对U）
+03 | 0x6CD70..0x6D370 | 1536 | B权重[12,64]候选
+04 | 0x6D370..0x6D388 | 24 | B bias[12]候选（配对U）
+05 | 0x6D388..0x6D988 | 1536 | B权重[12,64]候选
+06 | 0x6D988..0x6D9A0 | 24 | B bias[12]候选（配对U）
+07 | 0x6D9A0..0x74A20 | 28800 | A conv5权重[30,12,5,5]候选
+08 | 0x74A20..0x74A60 | 64 | A conv5 bias[30]候选
+09 | 0x74A60..0x7BAE0 | 28800 | A conv5权重[30,12,5,5]候选
+10 | 0x7BAE0..0x7BB20 | 64 | A conv5 bias[30]候选
+11 | 0x7BB20..0x82BA0 | 28800 | A conv5权重[30,12,5,5]候选
+12 | 0x82BA0..0x82BE0 | 64 | A conv5 bias[30]候选
+13 | 0x82BE0..0x89C60 | 28800 | A conv5权重[30,12,5,5]候选
+14 | 0x89C60..0x89CA0 | 64 | A conv5 bias[30]候选
+15 | 0x89CA0..0x90D20 | 28800 | A conv5权重[30,12,5,5]候选
+16 | 0x90D20..0x90D38 | 24 | B bias[12]候选（配对U）
+17 | 0x90D38..0x90D78 | 64 | A conv5 bias[30]候选
+18 | 0x90D78..0x91F48 | 4560 | SE门控候选 150→15
+19 | 0x91F48..0x93208 | 4800 | SE门控候选 15→150
+20 | 0x93208..0xD5248 | 270400 | record20 1350→100权重/100行
+21 | 0xD5248..0xD5310 | 200 | record20 bias[100]
+22 | 0xD5310..0xD5630 | 800 | FC头权重/bias候选
+23 | 0xD5630..0xD5638 | 8 | FC头权重/bias候选
+24 | 0xD5638..0xD57C8 | 400 | FC头权重/bias候选
+25 | 0xD57C8..0xD57D0 | 8 | FC头权重/bias候选
+26 | 0xD57D0..0xD5960 | 400 | FC头权重/bias候选
+27 | 0xD5960..0xD5F60 | 1536 | B权重[12,64]候选
+28 | 0xD5F60..0xD5F68 | 8 | FC头权重/bias候选
+29 | 0xD5F68..0xD6030 | 200 | FC头权重/bias候选
+30 | 0xD6030..0xD6038 | 8 | FC头权重/bias候选
+31 | 0xD6038..0xD6100 | 200 | FC头权重/bias候选
+32 | 0xD6100..0xD6108 | 8 | FC头权重/bias候选
+33 | 0xD6108..0xD61D0 | 200 | FC头权重/bias候选
+34 | 0xD61D0..0xD61D8 | 8 | FC头权重/bias候选
+35 | 0xD61D8..0xD62A0 | 200 | FC头权重/bias候选
+36 | 0xD62A0..0xD62A8 | 8 | FC头权重/bias候选
+37 | 0xD62A8..0xD62C0 | 24 | B bias[12]候选（配对U）
+  - 其余overlay：没有对上述record0–37的直接权重引用；其未归类数据区间中的自有表/权重未映射(U)，不能断言没有自有数据。
+  - primary：没有record0–37引用；主kernel codebook37-bundle(6份)，无独立大权重表。
+
+==============================================================================
+4. DMA 源/目的/长度
+==============================================================================
+N6已解析DMA(来自Stage69 69-A1及Stage60)：
+  helper 0x538015bc: desc[0]=r4&mask; desc[1]=0xc0000000|r5; desc[2]=desc[3]=(r6-1)<<16; desc[4]=1; desc[5]=0x40000000
+  序言5条(内联构造; H2候选方向 word1本地0x16000→word0副本):
+    P1: word0=0x5000 word1/tag=0xc0016000 len=0x1A40 (6720B)  [H2 put:0x16000→0x5000]
+    P2: word0=0xD000 word1/tag=0xc0016000 len=0x1A40 (6720B)  [H2 put:0x16000→0xD000]
+    P3: word0=0xF000 word1/tag=0xc0016000 len=0x1A40 (6720B)  [H2 put:0x16000→0xF000]
+    P4: word0=0x11000 word1/tag=0xc0016000 len=0x1A40 (6720B)  [H2 put:0x16000→0x11000]
+    P5: word0=0x13000 word1/tag=0xc0016000 len=0x1A40 (6720B)  [H2 put:0x16000→0x13000]
+  D1–D4(helper 0x538015bc; 调用点0x538028de/e6/ee/f6):
+    D1: word0=0x16030 word1/tag=0xc000B020 len=0x0A8C (2700B)
+    D2: word0=0x4000 word1/tag=0xc0016030 len=0x0A8C (2700B)
+    D3: word0=0x5000 word1/tag=0xc0016030 len=0x0A8C (2700B)
+    D4: word0=0x6000 word1/tag=0xc0016030 len=0x0A8C (2700B)
+  record18/19权重装载(低页描述符; H0解释=word0为权重VA, word1为本地；H2 get方向=对端→本地):
+    E前: word0=0x5382B978(record18 data VA) → word1/local 0xB170, desc len字段0x11CF0000→4560B
+         main-trace step38828/38902(r5=0x11CF0000,r7=0x11D0)修正了Stage69对rec18误记的0x12BF0000/4800B。
+    F前: word0=0x5382CB48(record19 data VA) → word1/local 0xB298, desc len字段0x12BF0000→4800B（与record19 span一致）
+    上述4800B均为描述符编码长度(D)；连续拷贝行为/多读240B的目的与效果U。
+  Stage55/69补充6×0x800 loop(未列入11条)：[0x14000+u*0x800]↔0xC520, len0x540；H2 put方向=本地C520→peer14000+u*0x800(U待提交口确认)
+  方向结论：24B描述符无unit/page/step字段；H0(word0源,word1目标)与H1(word1源,word0目标)互相冲突；
+             H2(word1=本地侧; get/put由提交端口/命令决定)最能解释输入广播与权重装载；提交口MMIO序列待比较(U)。
+
+其余overlay DMA：
+  - N0–N5,N7 未检出满足(word4=1,word5=0x40000000,word2==word3,tag)的24B静态descriptor模式；
+    未包含0x1A3F0000/0xC0016000常量；不能据此断言无DMA(代码可能动态构造或使用不同编码，U)。
+  - MMIO常量对齐u32出现次数(nonzero)：
+    N0: 0x48230=6, 0x48234=5, 0x48208=23, 0x48200=19, 0x48030=1, 0x48218=11
+    N1: 0x48230=3, 0x48234=2, 0x48208=11, 0x48200=8, 0x48030=1, 0x48218=8
+    N2: 0x48230=6, 0x48234=4, 0x48208=30, 0x48200=24, 0x48030=1, 0x48218=18
+    N3: 0x48230=7, 0x48234=3, 0x48208=21, 0x48200=16, 0x48030=1, 0x48218=10
+    N4: 0x48230=7, 0x48234=3, 0x48208=27, 0x48200=20, 0x48030=1, 0x48218=16
+    N5: 0x48230=4, 0x48234=3, 0x48208=41, 0x48200=28, 0x48030=1, 0x48218=28
+    N6: 0x48230=7, 0x48234=7, 0x48208=34, 0x48200=31, 0x48030=1, 0x48218=20
+    N7: 0x48230=14, 0x48234=17, 0x48208=44, 0x48200=32, 0x48030=1, 0x48218=27
+  这只能证明这些overlay含DMA/门铃MMIO常量，不能给出各自DMA源/目的/长度；非N6的DMA表未解(U)。
+
+==============================================================================
+5. 常量扫描（对齐字面量；仅为原始字节计数，不等于语义使用）
+==============================================================================
+列：u32=0x3C(60), u16=0x003C(60), raw_u32=0x1A40, 编码len_u32=0x1A3F0000, u32=0x16000, u32=0x16030, u32=0xC0016000
+ov | u32_60 | u16_60 | raw_1a40 | enc_1a3f0000 | u32_16000 | u32_16030 | u32_c0016000
+N0 | 0 | 1 | 0 | 0 | 0 | 0 | 0
+N1 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+N2 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+N3 | 3 | 10 | 0 | 0 | 1 | 0 | 0
+N4 | 2 | 7 | 0 | 0 | 0 | 0 | 0
+N5 | 1 | 3 | 0 | 0 | 7 | 0 | 0
+N6 | 43 | 303 | 0 | 1 | 6 | 2 | 1
+N7 | 8 | 30 | 0 | 0 | 2 | 0 | 0
+判读：
+  - 已确认语义：只有N6的0x16000是输入缓冲基址、0x1A3F0000/0xC0016000是序言DMA长度/目标tag常量、0x16000在N6的6次出现中至少参与输入/命令描述。
+  - raw u32=0x1A40在全部overlay均为0；0x1A40以编码长度0x1A3F0000出现，只在N6有1次(已确认)。
+  - N3/N5/N7出现0x16000字面量(N3:1,N5:7,N7:2)，但未发现对应0x1A3F0000/0xC0016000/DMA序列；不能认定为AED输入0x16000使用(U)。
+  - 0x16030字面量只在N6出现2次(已确认属D1–D4段源/目的参数域)；其他overlay为0。
+  - 60(u32=0x3C/u16=0x003C)在多个overlay出现；N6 u32=43/u16=303；这些可能是指令立即数/表值，未逐处证明是通道数60；仅记字节事实(U语义)。
+
+==============================================================================
+6. 尾部 PE codebook 表（修订1；D）
+==============================================================================
+已确认(D)：7个尾部区间都是‘每核目录 + PE VLIW codebook数组’结构，而非普通24B记录或调试行号。
+  目录格式：每核0x40B = 8×(u32 相对偏移,u32 条数)；未用项=(0,0xFFFFFFFF)，已用项是0..K-1前缀。
+  数据布局：每条目占24B但为SoA三平面：p0[n] qword，接p1[n] qword，再接p2[n] qword。
+  解码：n=cnt；p0/p1/p2各取n个u64后 decode_pe_vliw_bundle(p0[i],p1[i],p2[i])。
+  因此不能把物理上的24B块当作一条AoS记录来解字段。
+  N0: file=[0xAA18,0xE4C0) total=15016B; header=256B; arrays=8; bundles=615; data=14760B; align=0B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[128, 28], [125, 28], [125, 28], [125, 28]]
+  N2: file=[0x1C248,0x216C0) total=21624B; header=384B; arrays=12; bundles=885; data=21240B; align=0B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[120, 30], [117, 30], [117, 30], [117, 30], [117, 30], [117, 30]]
+  N3: file=[0x2DBC8,0x32D10) total=20808B; header=256B; arrays=12; bundles=856; data=20544B; align=8B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[120, 84, 67], [117, 35, 43], [117, 35, 43], [117, 35, 43]]
+  N4: file=[0x3CAD8,0x42C90) total=25016B; header=384B; arrays=18; bundles=1026; data=24624B; align=8B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[78, 34, 94], [75, 34, 55], [75, 34, 55], [75, 34, 55], [75, 34, 55], [75, 34, 55]]
+  N5: file=[0x54C78,0x65010) total=66456B; header=384B; arrays=42; bundles=2753; data=66072B; align=0B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[120, 84, 59, 87, 109, 78, 106], [117, 34, 59, 34, 42, 31, 105], [117, 34, 59, 34, 42, 31, 105], [117, 34, 59, 34, 42, 31, 105], [117, 34, 59, 34, 42, 31, 105], [117, 34, 59, 34, 42, 31, 105]]
+  N6: file=[0xDC248,0xE6810) total=42440B; header=384B; arrays=24; bundles=1752; data=42048B; align=8B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[113, 78, 81, 43], [110, 77, 59, 43], [110, 77, 60, 43], [110, 77, 60, 39], [110, 77, 60, 39], [110, 77, 60, 39]]
+  N7: file=[0x1003E0,0x107D00) total=31008B; header=384B; arrays=20; bundles=1276; data=30624B; align=0B; k0==loaded_segment=True
+       每核目录count(按k顺序): [[128, 56, 31, 59, 37], [128, 28, 37], [128, 28, 37], [128, 28, 37], [128, 28, 37], [128, 28, 37]]
+  合计：136个数组；9163个bundle；数组数据219912B；目录2432B；对齐24B；尾部总计222368B。
+  全部136个数组通过PE VLIW校验：bundles匹配、slot0签名=True、slot1 NOP=True；可逐bundle解码。
+  其中每核第0数组共38个，与对应DmaSegment PE codebook逐字节相等；其余数组也是有效codebook。
+  尾部数组唯一SHA-256数=52。
+  全文件嵌入codebook扫描：152个实例、10859个bundle、260616B；唯一54个。其中136个实例在尾部，16个是primary/DmaSegment中的codebook。无尾部数组漏检。
+  判读：这是每核的codebook目录/代码库（第0项是已加载主codebook的副本；其余为额外有效codebook）。
+  它不属于网络权重，也不是已确认的调试/行号信息。尾部未列入DmaSegment，运行期是否/如何加载以及额外项用途U。
+
+==============================================================================
+7. 未被record或已知代码/DMA段覆盖的区间（未归类）
+==============================================================================
+覆盖定义：
+  N0–N5,N7代码覆盖 = 各自window区间(上表window_file) + 全部DmaSegment源区间 + 尾部PE codebook表；window区间整体按已知代码区计入(保守取向)。
+  record覆盖 = N6的38条record数据span；
+  N6代码/record覆盖采用Stage69细粒度结果：window内已知代码/引用表/描述符 + 5个scalar段 + 6份PE codebook + 38条record + 尾部codebook表；window内未解释细分另列。
+  未归类 = overlay文件范围内扣除上述覆盖后的字节；>=4096B单列，小间隙另列。
+重要：N0–N5,N7的window区整体算代码，不代表每字节都是指令；未归类也不等于空白/未被引用，可能是表/内联数据/别名引用，语义U。
+
+大区间(>=4096B)：
+ov | 区间 | 大小(B) | 备注
+---|------|--------:|-----
+N6 | 0x65400..0x69D30 | 18736 | Stage69 window未解释；非空白
+N6 | 0x69E34..0x6AE90 | 4188 | Stage69 window未解释；非空白
+
+小于4096B的未归类间隙（不附hex；多为overlay头部/对齐间隙）：
+  N0: 0x2600..0x2900 (768B)
+  N1: 0xE500..0xE800 (768B)
+  N1: 0x135E8..0x135F0 (8B)
+  N2: 0x13600..0x13980 (896B)
+  N3: 0x21700..0x21A00 (768B)
+  N4: 0x32D80..0x33100 (896B)
+  N5: 0x42D00..0x43080 (896B)
+  N6: 0x65080..0x65400 (896B)
+  N6: 0x69D90..0x69DFC (108B)
+  N6: 0x6BF30..0x6C158 (552B)
+  N6: 0xD62C0..0xD6300 (64B)
+  N7: 0xE6880..0xE6C00 (896B)
+
+大区间(>=4096B)前256字节十六进制：
+
+[N6 0x65400..0x69D30 (18736B)] first256 bytes:
+  00065400: 8F 50 8E 50 A1 50 4A 1B 5B 1B B1 00 A4 1B B5 1B
+  00065410: 51 50 B1 00 71 50 0A 1B B1 00 A0 1B 04 1B 31 50
+  00065420: A1 00 00 00 00 80 00 00 10 07 80 53 64 06 80 53
+  00065430: 84 56 80 53 A8 56 80 53 73 00 00 02 7A 00 00 03
+  00065440: 7B 00 00 04 7E 00 00 05 C9 00 00 06 7A 00 00 06
+  00065450: 7B 00 00 06 72 00 00 07 67 00 00 08 6E 00 00 09
+  00065460: 64 00 00 0A 6C 08 00 0B 00 00 00 0C 6F 00 00 0D
+  00065470: 00 08 08 0E 00 10 00 0F 00 00 00 10 00 08 08 11
+  00065480: 00 00 10 12 00 00 00 13 00 08 08 14 00 00 10 15
+  00065490: 65 00 00 16 66 08 08 17 00 00 10 18 00 00 00 19
+  000654A0: 00 08 08 1A 00 00 10 1B 00 00 00 1C 00 08 08 1D
+  000654B0: 00 00 10 18 C8 00 00 1E 83 08 08 1F 86 00 10 20
+  000654C0: 64 00 00 21 84 00 0E 22 85 00 00 23 C9 00 00 24
+  000654D0: 88 00 00 25 87 00 00 26 68 00 FF A7 67 00 00 28
+  000654E0: 89 00 00 29 7A 00 00 2A 7B 00 00 2B 7E 00 00 2C
+  000654F0: 74 00 00 2D 64 00 00 2E 6C 00 00 2F 71 00 00 30
+
+[N6 0x69E34..0x6AE90 (4188B)] first256 bytes:
+  00069E34: 8F 18 11 90 DF 00 63 1B 42 66 58 1B 12 15 26 1B
+  00069E44: 41 52 06 A1 64 76 12 71 31 52 11 0A 01 80 3D C0
+  00069E54: 22 52 31 52 21 15 00 00 04 00 00 00 12 52 81 AF
+  00069E64: 21 15 45 65 67 1B 01 52 65 31 57 20 51 15 41 64
+  00069E74: 0A D0 CF AF 1F 15 D1 51 D4 51 B1 00 70 9E 4F A0
+  00069E84: CF 00 F8 0C 03 00 00 00 17 31 F2 CF 21 51 12 90
+  00069E94: 03 80 21 15 07 C0 12 51 81 AD 21 15 04 00 00 00
+  00069EA4: 02 51 81 AF 21 15 41 69 00 90 01 80 E8 CF 81 1B
+  00069EB4: 71 A0 21 F0 41 1E 13 0A 32 90 00 90 32 23 22 F0
+  00069EC4: 32 24 21 15 CF 00 F8 0C 03 00 00 00 52 50 91 50
+  00069ED4: 21 15 C6 BF 00 00 00 40 30 82 04 00 00 00 01 00
+  00069EE4: 08 82 04 00 FF FF FE FF 34 82 04 00 30 54 80 53
+  00069EF4: 38 5A 80 53 00 82 04 00 8F 18 00 94 9F 18 48 1B
+  00069F04: AF 18 BF 18 CF 18 DF 18 5D 1B EF 18 DF 00 4F AF
+  00069F14: FE 0B 6F 72 0E 80 7F 71 F1 6C F3 6D 40 62 00 D0
+  00069F24: 1E 90 70 A0 0F 15 20 F0 82 0B 47 90 72 33 4B D0
+
+==============================================================================
+8. 已确认 vs 推测/U 汇总
+==============================================================================
+已确认(D)：
+  - primary+8 nested结构；窗口基址序列；8个窗口boot stub内部调用/尾跳表。
+  - 各overlay段表/大小/加载目的/PE codebook份数；N6 record0–37数据区间与引用；其余overlay无record引用。
+  - N6已解析DMA：5序言+4 D+record18/19权重装载；MMIO常量计数；所有overlay的60/0x1a40编码/0x16000字面量计数。
+  - 主6×37 affine warp属于primary；nested6眼网络codebook113/110独立。
+  - 7个尾部是每核PE codebook目录：136数组/9163 bundle/219,912B数据；全部通过SoA三平面codebook校验。
+  - 全文件嵌入codebook扫描152实例/10,859 bundle/260,616B；尾部136全部被扫描命中，无漏项。
+推测/U：
+  - N0–N5,N7各自外部加载者/选择器；其DMA源/目的/长度/运行期port。
+  - N0–N5,N7未归类区间的语义（含自有权重/表/内联数据等；非空白）；是否有自有60通道层/前层。
+  - N6 DMA H0/H1/H2方向（H2为当前最自洽候选，需提交MMIO端口序列确认）。
+  - N6 0x16000的60×7×7输入数据由谁/哪层产生。
+  - 尾部额外codebook的运行期加载/选择用途；尾部未列入DmaSegment，是否被运行期使用U。
+  - N6 window未解释段的完整语义。
+  - 0x16000在N3/N5/N7字面量是否语义输入缓冲；60字面量是否通道数。
+

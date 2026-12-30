@@ -1,0 +1,107 @@
+A7R3A 合并清零版（除 N6 外全部权重/bias 清零）上机 P/Q 眼框试验报告
+====================================================================
+日期：2026-12-28
+授权范围：加载合并清零版后只看眼框（P 再 Q，手机录屏）；随后加载原版恢复。
+          仅 RAM（tmpfs + bind mount）；禁止写 Flash；一次只让用户做一步；
+          死机/重启立即停止。本次未加载其他清零文件。
+脚本：arm_payload_obs29.py（RAM 挂载 + MD5 + atime 重置 + cp_obs29）、
+      observe_obs29.py（插回后只读收集 + 卸载清理 + 原版核对）、
+      camera_status_readonly.py（最终只读状态确认）。
+日志目录：E:\Agent\A7R3A-zero-control-merged-20261228\
+
+一、被测文件
+--------------------------------------------------------------------
+- 合并清零版（被测）：E:\Agent\A7R3A-zero-control-20261228\
+    A7R3A_sa_aed_zero_all_except_N6_weights_bias.bin
+    大小 1,080,708 B；MD5 82c7ec0b83e4bcea94196e38d13ab9f3
+    （N0,N1,N2,N3,N4,N5,N7 共 57 个权重/bias 张量清零；N6 未动）
+- 原版（恢复用）：E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin
+    大小 1,080,708 B；MD5 4c22de8c53b0a77f63e843bd7675f401
+
+二、三次加载/读取与结果（按执行顺序）
+--------------------------------------------------------------------
+[ZP] 合并清零版，狗照片在 P
+- arm（ZP_arm.txt）：
+    START_UPTIME 4095.47；START_PID 155
+    PAYLOAD/挂载 MD5 = 82c7ec0b83e4bcea94196e38d13ab9f3
+    MOUNTED_CHECK = 82c7ec0b83e4bcea94196e38d13ab9f3  /usr/sabin/sa_aed.bin
+    ATIME_SET = Mar 23 2021（加载前重置）；ARMED_UNPLUG_NOW
+- observe（ZP_observe.txt / ZP_observe.txt.console.txt）：
+    START_UPTIME 4187.61；END_UPTIME 4188.13
+    ATIME_AFTER_UNPLUG = Jan 1 01:08（已从 2021-03-23 更新 → 相机确实读取）
+    MOUNTED_POST_MD5 = 82c7ec0b83e4bcea94196e38d13ab9f3（读后仍是清零版）
+    snapshots=20 / entries=60 / thread_done=True
+    RMMOD_RC_0；UM1_RC_0；UM2_RC_0；END_PID 155
+    END_MD5 = 4c22de8c53b0a77f63e843bd7675f401（卸载后回到原版）
+    END_MOUNT: MOUNT_RC_1（无挂载）；END_LSMOD 空（无 cp_obs29）
+- 用户眼框结论（回看手机录屏，P = 九宫格中间行最左侧）：
+    未准确落在狗眼上；对焦框以“黄金回旋”形态在九宫格右下四个格子循环。
+
+[ZQ] 合并清零版，狗照片在 Q（同一文件再次加载）
+- arm（ZQ_arm.txt）：
+    START_UPTIME 4274.72；START_PID 155
+    PAYLOAD/挂载 MD5 = 82c7ec0b83e4bcea94196e38d13ab9f3
+    MOUNTED_CHECK = 82c7ec0b83e4bcea94196e38d13ab9f3
+    ATIME_SET = Mar 23 2021；ARMED_UNPLUG_NOW
+- observe（ZQ_observe.txt / ZQ_observe.txt.console.txt）：
+    START_UPTIME 4373.77；END_UPTIME 4374.29
+    ATIME_AFTER_UNPLUG = Jan 1 01:11（已更新 → 相机确实读取）
+    MOUNTED_POST_MD5 = 82c7ec0b83e4bcea94196e38d13ab9f3
+    snapshots=20 / entries=60 / thread_done=True
+    RMMOD_RC_0；UM1_RC_0；UM2_RC_0；END_PID 155
+    END_MD5 = 4c22de8c53b0a77f63e843bd7675f401
+    END_MOUNT: MOUNT_RC_1；END_LSMOD 空
+- 用户眼框结论（Q = 九宫格中间行最右侧）：
+    同样未准确落在狗眼上；对焦框以“黄金回旋”形态在九宫格右下四个格子循环。
+
+[R1] 恢复原版（MD5 4c22de8c...）
+- arm（R1_arm.txt）：
+    START_UPTIME 4384.20；START_PID 155
+    PAYLOAD/挂载 MD5 = 4c22de8c53b0a77f63e843bd7675f401
+    MOUNTED_CHECK = 4c22de8c53b0a77f63e843bd7675f401
+    ATIME_SET = Mar 23 2021；ARMED_UNPLUG_NOW
+- observe（R1_observe.txt / R1_observe.txt.console.txt）：
+    START_UPTIME 4480.61；END_UPTIME 4481.05
+    ATIME_AFTER_UNPLUG = Jan 1 01:13（已更新 → 相机确实读取原版）
+    MOUNTED_POST_MD5 = 4c22de8c53b0a77f63e843bd7675f401
+    snapshots=20 / entries=60 / thread_done=True
+    RMMOD_RC_0；UM1_RC_0；UM2_RC_0；END_PID 155
+    END_MD5 = 4c22de8c53b0a77f63e843bd7675f401
+    END_MOUNT: MOUNT_RC_1；END_LSMOD 空
+- 用户眼框结论（恢复轮，用户报告位置 P）：
+    可以稳定落在狗眼上。
+
+三、连续性与最终状态
+--------------------------------------------------------------------
+- uptime 连续、无重启：ZP arm 4095.47 → ZP observe END 4188.13 →
+  ZQ arm 4274.72 → ZQ observe END 4374.29 → R1 arm 4384.20 →
+  R1 observe END 4481.05 → 最终只读检查 4485.32。
+- PID 始终 155（全部 arm/observe 的 START_PID/END_PID 及最终检查）。
+- 最终只读检查（camera_status_readonly.py）：
+    MD5 = 4c22de8c53b0a77f63e843bd7675f401（原版）
+    大小 1,080,708 B；无 sa_aed 挂载（RC=1）；无 cp_obs29；服务终端正常。
+- 全程未写 Flash；仅 tmpfs + bind mount；每次 observe 后已卸载清理。
+- 无死机/重启。
+
+四、判定口径与边界
+--------------------------------------------------------------------
+- 按要求只看眼框（半按期间手机录屏）；分数与坐标不参与判定。
+- 本报告只记录本次合并清零版直接观察：P、Q 两处均未准确落在狗眼上，
+  且对焦框出现右下方四格循环；加载原版并读取后（R1）用户报告 P 点可稳定落眼。
+- 合并清零同时改了 N0–N5、N7，不能据此区分单个 nested 的作用或归因；
+  本轮不是预注册 v3 的 A/B/C 对照，也未做逐快照判定。
+- 已完成恢复并停下；后续需用户另行同意。
+
+五、日志文件与 SHA-256
+--------------------------------------------------------------------
+ZP_arm.txt                       cb84d4ff6eaa93791778822110533176264cc8f0bf93c81daf406f90ed9ddc18
+ZP_observe.txt                   1615d8b390e47c62b0a7b3eb1f285d06a655307932c8dc277ef40b31acbf9a75
+ZP_observe.txt.console.txt       f302457a3d038cb2b3e058119a1e65b5f017dc0413f0d4f3976194724c544a4b
+ZQ_arm.txt                       05b90389e9460edafc7fe4b76f326548a7f5e76ab4d279c1053510e60f58129d
+ZQ_observe.txt                   eeac007a100153b45abb6edb43e835c86dbac5020dabd5cbbf286c6a968ecbff
+ZQ_observe.txt.console.txt       d3dbe537c6deccdfe82e897fd08be0f1e3cbadb2a76588f3431018bd1fc864bb
+R1_arm.txt                       1408379261d80864b4f231015980a09642c7f4aa4a3ed073b2234b2f8934d020
+R1_observe.txt                   d1c626162abdd058795e930cf7e69345e1c0ee13fd549b4710601be30f98dd86
+R1_observe.txt.console.txt       eaf4a8a497359a9f481f0443601a73fecad4b08760b79d9cf9aafb9e6732b702
+所有文件位于 E:\Agent\A7R3A-zero-control-merged-20261228\
+====================================================================

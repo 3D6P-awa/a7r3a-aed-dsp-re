@@ -1,0 +1,124 @@
+A7R3A Stage74 PC 参考模型复跑报告（独立 stage74 脚本）
+============================================================================================
+日期：2026-12-29
+范围：PC 离线静态/数值复跑；未连接相机，未加载固件，未写 Flash，未训练，未生成替换包。
+证据：D=文件字节/硬件 dump；C+=宿主数值模型；U=未知/未硅证。
+
+模型：E:\Agent\backbone_work\sa_aed_pc_model_stage74.py
+模型 SHA-256：406B6CFD41998FB6C40F7A24DBAECA3F731DA1C033FA12D185B7233049F5A7A5
+基线 proto：E:\Agent\另一位R3开发者协助\文件2\sa_aed_pc_proto.py
+基线 proto SHA-256：79341F80751DEDBDDC2389391373AC342CEDD185DAEB7BBDCA9F85280666B67D（未覆盖）
+权重 manifest SHA-256：251E9F20EB4DC420C3CD78198C1116EFBBF62B9C09520A2A9DD0C4332BB44D8F
+
+0. 结论
+--------------------------------------------------------------------------------------------
+- 独立 stage74 模型已生成，旧 proto/旧报告未覆盖。
+- sync_b0：硬件 corner warp + x128 取代 proto 的 PIL BILINEAR 后，score 从 0.999656 升到 0.999828；
+  与独立硬件 sync_w0=0.999817 仅差约 1.1e-5（score 接近，不等于逐张量等价）。
+- sync_b0 的 x64 差异不是 ≤1 LSB：maxabs=5760、MAE=543.35、仅 9.4% 像素精确相同，属实质性约定差异。
+- sync3_b0：复现 R3 0.9555 的输入裁剪是 (x0,y0,w,h)=(101,31,106,106)，不是 AedDriver 的 (164,91,104,104)；
+  用该裁剪 + corner warp，本轮 score=0.999802；R3 overlay 的 PIL 版本复现为 0.999754。
+- sync3 硬件 header score=0.999847412（0x3f7ff600），但实测裁剪与 AedDriver 字段不一致，ROI 语义/同 execId 性仍 U。
+- 非猫 aed_b0_roi.png：PC score=0.000000，硬件 overlay 0.000748（无独立 w0）；低分区域只是保持低分，不作数值等价证据。
+- N1 x32 的生产者仍在 sa_aed 外（0x99009300）；linspace/avg2 只能二选一作候选，精确 grid 仍 U。
+- 当前门禁保持：NATIVE_TRAINING_BLOCKED_U / INCOMPLETE_U。
+
+1. 复跑结果表
+--------------------------------------------------------------------------------------------
+case                                                                                            score      acc29   h49   h50
+sync_b0(corner x64, x32=linspace, K01=manifest9, B64=-)                                   0.999827981    2272109     0    -9
+sync_b0(legacy PIL x64, x32=linspace, K01=manifest9, B64=+)                               0.999656022    2090371    64   -10
+sync_b0(corner x64, x32=linspace, K01=manifest9, B64=+)                                   0.999827981    2272109     0    -9
+sync3_b0(effective crop 101,31,106; corner; x32=linspace; K01=manifest9; B64=-)           0.999801993    2235025    24   -10
+sync3_b0(empirical crop 101,31,106; legacy PIL; x32=linspace; K01=manifest9; B64=+) - R3  0.999754012    2177949    43   -11
+sync3_b0(declared AedDriver ROI centre 164,91 / 104; corner; x32=linspace; K01=manifest9  0.999818981    2259438    -2    -9
+sync3_b0(empirical crop 101,31,106; corner; x32=avg2; K01=manifest9; B64=-)               0.999755025    2179857    44   -10
+aed_b0_roi.png(non-cat 80x80; corner; x32=linspace; K01=manifest9; B64=-)                 0.000000000   -7100952  3241   -73
+
+2. 各 case 的中间张量范围
+--------------------------------------------------------------------------------------------
+sync_b0(corner x64, x32=linspace, K01=manifest9, B64=-)
+  f42        shape=(42, 14, 14) range=[-111.0,11186.0] mean=779.87 std=1230.10 sha256=BBD68CC2D1E20E37..
+  f60        shape=(60, 7, 7) range=[-52.0,4800.0] mean=351.16 std=703.30 sha256=CF42E64BF67F5C1F..
+  feat_pre   shape=(150, 3, 3) range=[-4591.0,12591.0] mean=587.34 std=1939.17 sha256=247F832C745BD150..
+  feat_se    shape=(150, 3, 3) range=[-767.0,1348.0] mean=42.89 std=177.02 sha256=89A95DA355342B9C..
+  hidden100  shape=(100,) range=[-35.0,240.0] mean=-2.67 std=47.10 sha256=BC92E16A3492508F..
+  h49=0 h50=-9 acc29=2272109
+
+sync_b0(legacy PIL x64, x32=linspace, K01=manifest9, B64=+)
+  f42        shape=(42, 14, 14) range=[-99.0,12497.0] mean=750.73 std=1192.36 sha256=8AA95224991C993B..
+  f60        shape=(60, 7, 7) range=[-43.0,4833.0] mean=364.60 std=711.34 sha256=3CC02835B84C413B..
+  feat_pre   shape=(150, 3, 3) range=[-4450.0,12316.0] mean=601.29 std=1950.32 sha256=A775C4D85983A1F6..
+  feat_se    shape=(150, 3, 3) range=[-672.0,1334.0] mean=42.55 std=168.60 sha256=779387972283086B..
+  hidden100  shape=(100,) range=[-34.0,232.0] mean=-2.05 std=47.46 sha256=B79D5A5A19C9E1BE..
+  h49=64 h50=-10 acc29=2090371
+
+sync_b0(corner x64, x32=linspace, K01=manifest9, B64=+)
+  f42        shape=(42, 14, 14) range=[-111.0,11186.0] mean=779.87 std=1230.10 sha256=BBD68CC2D1E20E37..
+  f60        shape=(60, 7, 7) range=[-52.0,4800.0] mean=351.36 std=703.51 sha256=7189DE0DE90FF042..
+  feat_pre   shape=(150, 3, 3) range=[-4590.0,12585.0] mean=587.30 std=1938.99 sha256=876B08DAEEAAFD0C..
+  feat_se    shape=(150, 3, 3) range=[-767.0,1348.0] mean=42.89 std=177.00 sha256=F4A08B5C159CBDAA..
+  hidden100  shape=(100,) range=[-35.0,240.0] mean=-2.67 std=47.10 sha256=BC92E16A3492508F..
+  h49=0 h50=-9 acc29=2272109
+
+sync3_b0(effective crop 101,31,106; corner; x32=linspace; K01=manifest9; B64=-)
+  f42        shape=(42, 14, 14) range=[-86.0,9751.0] mean=754.95 std=1109.03 sha256=F95ACD637AE66CCD..
+  f60        shape=(60, 7, 7) range=[-31.0,4614.0] mean=317.76 std=621.84 sha256=E26C4B8512E75FA1..
+  feat_pre   shape=(150, 3, 3) range=[-3721.0,9063.0] mean=428.88 std=1594.59 sha256=80D753510FFC5F84..
+  feat_se    shape=(150, 3, 3) range=[-634.0,1239.0] mean=45.22 std=189.49 sha256=90D201FBEF9F76CB..
+  hidden100  shape=(100,) range=[-36.0,219.0] mean=-5.46 std=40.80 sha256=742FA0FD463E87D2..
+  h49=24 h50=-10 acc29=2235025
+
+sync3_b0(empirical crop 101,31,106; legacy PIL; x32=linspace; K01=manifest9; B64=+) - R3 overlay PC
+  f42        shape=(42, 14, 14) range=[-83.0,8246.0] mean=727.69 std=1071.15 sha256=D42A0A1B7F95CE85..
+  f60        shape=(60, 7, 7) range=[-35.0,5115.0] mean=333.17 std=640.41 sha256=D5A1A22CBE77DA85..
+  feat_pre   shape=(150, 3, 3) range=[-4296.0,11245.0] mean=517.92 std=1816.32 sha256=0A86C08E93514AD7..
+  feat_se    shape=(150, 3, 3) range=[-653.0,1471.0] mean=43.59 std=189.65 sha256=6EC012366BA684AA..
+  hidden100  shape=(100,) range=[-36.0,228.0] mean=-4.19 std=43.96 sha256=708624907BFA5F69..
+  h49=43 h50=-11 acc29=2177949
+
+sync3_b0(declared AedDriver ROI centre 164,91 / 104; corner; x32=linspace; K01=manifest9; B64=-)
+  f42        shape=(42, 14, 14) range=[-88.0,8430.0] mean=751.03 std=1080.15 sha256=60C732CD6FD0B0EF..
+  f60        shape=(60, 7, 7) range=[-34.0,4689.0] mean=315.84 std=616.15 sha256=516AC04D6662FB33..
+  feat_pre   shape=(150, 3, 3) range=[-2846.0,11046.0] mean=383.59 std=1563.73 sha256=9956AB61A445C635..
+  feat_se    shape=(150, 3, 3) range=[-608.0,2240.0] mean=39.94 std=211.26 sha256=E084784F2E54524E..
+  hidden100  shape=(100,) range=[-36.0,222.0] mean=-6.32 std=35.91 sha256=F0A390D59C07595F..
+  h49=-2 h50=-9 acc29=2259438
+
+sync3_b0(empirical crop 101,31,106; corner; x32=avg2; K01=manifest9; B64=-)
+  f42        shape=(42, 14, 14) range=[-87.0,10574.0] mean=755.21 std=1110.69 sha256=52DE795E53268551..
+  f60        shape=(60, 7, 7) range=[-32.0,4711.0] mean=317.57 std=623.89 sha256=F4A0826D18FFB7BD..
+  feat_pre   shape=(150, 3, 3) range=[-3658.0,9081.0] mean=430.61 std=1598.72 sha256=195A46F920D98D76..
+  feat_se    shape=(150, 3, 3) range=[-619.0,1293.0] mean=45.81 std=192.21 sha256=27C4313DB2AF66F2..
+  hidden100  shape=(100,) range=[-36.0,215.0] mean=-5.27 std=40.94 sha256=2CA4D1E1C2D058A7..
+  h49=44 h50=-10 acc29=2179857
+
+aed_b0_roi.png(non-cat 80x80; corner; x32=linspace; K01=manifest9; B64=-)
+  f42        shape=(42, 14, 14) range=[-163.0,7890.0] mean=710.94 std=1061.66 sha256=6D67308D128FA005..
+  f60        shape=(60, 7, 7) range=[-90.0,5234.0] mean=290.92 std=623.15 sha256=F598348681569B15..
+  feat_pre   shape=(150, 3, 3) range=[-2013.0,6550.0] mean=252.65 std=1132.24 sha256=E5624E2CFD873F7F..
+  feat_se    shape=(150, 3, 3) range=[-6461.0,8200.0] mean=60.79 std=901.12 sha256=8469F155237D9241..
+  hidden100  shape=(100,) range=[-73.0,3241.0] mean=48.27 std=340.55 sha256=E3DB6DBD5637D040..
+  h49=3241 h50=-73 acc29=-7100952
+
+3. 硬件参考与来源
+--------------------------------------------------------------------------------------------
+- sync_b0：sync_w0.bin / sync_meta.json，score=0.999817，P1=(154.99,91.71), P2=(186.27,91.10), P3=(168.41,109.46)。
+- sync3_b0：sync3_aed_driver.bin +0x20 = 0x3f7ff600 = 0.999847412；未见独立 sync3_w0.bin，0.999847 亦来自 R3 overlay。
+- non-cat：aed_b0_roi.png，硬件 0.000748 来自 R3 报告/overlay，未见独立 w0。
+- R3 的 sync 向量只作 SA 黄金测试向量，不是 A7R3A 相机验收。
+
+4. 结论等级与未闭项
+--------------------------------------------------------------------------------------------
+- [C+] sync_b0 corner warp 将 score 差压到 3e-6；仍需逐张量 x64/f42/feat 复核后才可谈等价。
+- [C+] sync3_b0 0.9555 的实际口径已定位为 106×106 crop(101,31) + PIL + x32 linspace；不是声明 ROI 的复算。
+- [U] AedDriver 0x2c ROI 字段到实际输入 crop 的映射；b0 与 SA5 dump 是否同 execId/同帧仍需同步抓拍。
+- [U] N1 x32 生产者 0x99009300 及精确 grid（linspace/avg2 均只能作候选，不能凭 score 拟合选择）。
+- [U] N1 x32 与 x64 的非 dyadic LSB 舍入（106/64=1.65625 时 hardware lsr/trunc 细节未硅证）。
+- [U] K01 8/9 的物理 staging/读槽机制；本模型按实测支持的 manifest 9-tap，不把 8-tap 当硬件事实。
+- [U] N5/N6 中间张量逐元素与硬件同 execId 的等价性；当前只有分数与 dump 约束。
+- NATIVE_TRAINING_BLOCKED_U / INCOMPLETE_U 不变。
+
+5. 复跑命令
+--------------------------------------------------------------------------------------------
+C:\Users\18793\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe E:\Agent\backbone_work\run_stage74_model.py

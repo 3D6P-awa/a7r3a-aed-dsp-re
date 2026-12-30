@@ -1,0 +1,304 @@
+A7R3A ResultStore<AedResult,10,3> 静态布局（H2）
+====================================================================
+日期：2026-12-28
+范围：仅 PC 静态分析；对象：E:\Agent\a7r3a-research\n3_extracted\av-cam.bin
+      （A7R3A FW1.00；18,381,424 B；SHA-256
+       775d8dac2cf09dbed20259c14276575f50022445fe423d85f4b7f1272167adf）
+      + A7R3A sa_aed.bin（MD5 4c22de8c53b0a77f63e843bd7675f401，只读）。
+结论标签：已证实 / 推测 / 未知。
+
+====================================================================
+一、结论（已证实，静态指令）
+====================================================================
+1. ResultStore<AedResult,10,3> 对象基址（记为 O）：
+   - 运行实例：O = 0x645c95b0（与 SequenceMonAnimal 关系 O=M+0x200170；
+     多次启动日志 rs=645c95b0 固定）。
+   - 类型/vptr：0x646b3c28（vtable 0x646b3c20，RTTI
+     N6Camera2FC3aed11ResultStoreINS1_9AedResultELh10ELh3EEE）。
+2. 对象布局：
+   O+0x000  vptr
+   O+0x004  当前暂存组（0x100 B）
+              +0x00  count（u8；有效 0..3）
+              +0x01..0x03  padding（构造时清零）
+              +0x04  第0条 AedResult (0x54 B)
+              +0x58  第1条 AedResult
+              +0xac  第2条 AedResult
+   O+0x104  历史环形数组 H（10 个槽 ×0x100 B）
+              H = O+0x104，槽 i 地址 = H + i*0x100，i=0..9
+              每槽：+0 count(u8), +1..3 padding, +4/+0x58/+0xac 三条 0x54B
+   H+0xa00  (= O+0xb04) 游标 cursor（u32；范围 0..9）
+   H+0xa04  (= O+0xb08) 有效槽数 valid_count（u32；范围 0..10）
+3. 对当前运行实例：
+   - rs = O = 0x645c95b0
+   - rs+0x104 = H = 0x645c96b4 = **环形数组第0槽**（slot 0），
+     不是“当前暂存组”；当前暂存组在 O+0x04。
+   - 游标 = 0x645ca0b4（O+0xb04）
+   - 有效数 = 0x645ca0b8（O+0xb08）
+4. rs+0x104 是第几槽：
+   是 slot 0；最新槽不一定是它。写函数每提交一帧先把 cursor 加1（9→0），
+   再把当前组复制到 slot=cursor。因此新写时：
+     第1次提交 → slot1，cursor=1，valid_count=1
+     第2次 → slot2，cursor=2，valid_count=2
+     ...
+     第10次 → slot0，cursor=0，valid_count=10
+     第11次 → slot1，cursor=1，valid_count仍10
+   因此：
+     - cursor==0 且有有效记录时，slot0 才是最新；
+     - 初始/不足10次时，slot0 可能是空的，最新在 cursor 指向的槽。
+5. 正确读取“最新”的静态设计：
+     O = 由 SequenceMonAnimal 运行实例定位（当前 r3a：O=rs=0x645c95b0）
+     H = O + 0x104
+     n = read_u32(H+0xa04)         # valid_count
+     c = read_u32(H+0xa00)         # cursor (0..9)
+     if n == 0: 无已提交结果
+     slot = H + c*0x100
+     m = read_u8(slot)             # 该帧的 AedResult 数量 0..3
+     if m > 3: 结构错误/重同步
+     entries = slot+4 + i*0x54, i=0..m-1
+   历史第 k 新（k=0 最新）：
+     idx = (c - k) mod 10（若<0则+10）；slot=H+idx*0x100。
+     k 必须 < n（valid_count），否则无该历史。
+   注意：O+0x04 是提交前的暂存组，不是已提交最新结果；
+         现有 cp_obs29 固定读 O+0x104，故只能读到 slot0，不能保证最新。
+   这说明 2026-12-28 清零实验中“固定 group0 读到旧值”的现象与静态
+   布局完全一致（已证实的机制解释；具体该轮是否旧值需看该轮日志）。
+
+====================================================================
+二、关键原始指令（Thumb，地址为 VA）
+====================================================================
+完整逐指令字节清单：
+  E:\Agent\ResultStore_H2_raw_instructions_20261228.txt
+
+2.1 构造入口 O: 0x63b023ac（file 0x53c3ac）
+  原始指令（节选）：
+    63b023ac 38b5      push {r3,r4,r5,lr}
+    63b023ae 0446      mov r4,r0
+    63b023b6 0021      movs r1,#0
+    63b023bc 4ff48072  mov.w r2,#0x100
+    63b023c2 44f8043b  str r3,[r4],#4       ; 写 vptr，r4=O+4
+    63b023c6 2046      mov r0,r4
+    63b023c8 c0f7c6ea  blx 0x63ac2958      ; memset(O+4,0,0x100)
+    63b023cc 2046      mov r0,r4
+    63b023ce 95f2b4f9  bl 0x63d9773a         ; 构造 O+4 组内三条 AedResult
+    63b023d2 05f58270  add.w r0,r5,#0x104    ; r0=O+0x104（H）
+    63b023d6 95f236fa  bl 0x63d97846         ; 初始化10槽环（见下）
+    63b023da 2846      mov r0,r5
+    63b023dc 95f27afa  bl 0x63d978d4         ; 清 cursor/count 与 O+4 count
+    63b023e0 2846      mov r0,r5
+    63b023e2 38bd      pop {r3,r4,r5,pc}
+
+2.2 环初始化：0x63d97846（r0=H=O+0x104）
+    63d97846 70b5      push {r4,r5,r6,lr}
+    63d97848 0446      mov r4,r0
+    63d9784a 0646      mov r6,r0
+    63d9784c 0925      movs r5,#9
+    63d9784e 3046      mov r0,r6
+    63d97850 fff773ff  bl 0x63d9773a  ; 每组构造三条 AedResult（实际见清单）
+    63d97854 013d      subs r5,#1
+    63d97856 02d3      blo 0x63d9785e
+    63d97858 06f58076  add.w r6,r6,#0x100
+    63d9785c f7e7      b 0x63d9784e
+    63d9785e 0023      movs r3,#0
+    63d97860 2046      mov r0,r4
+    63d97862 c4f8003a  str.w r3,[r4,#0xa00]  ; cursor=0
+    63d97866 c4f8043a  str.w r3,[r4,#0xa04]  ; valid_count=0
+    63d9786a 70bd      pop {r4,r5,r6,pc}
+  即：H+0..H+9*0x100 构造10个组，并在 H+0xa00/H+0xa04 清零。
+  组大小 0x100，循环 r5=9..0 共10次（r0=H+0x100*k）。
+
+2.3 当前暂存组构造/清空
+  O+4 处的组构造（0x63d9773a）：
+    63d9773c adds r5,r0,#4
+    63d97742 bl 0x63d96fe8   ; O+8（第0条）
+    63d9774c add.w r0,r4,#0x58
+    63d97750 bl 0x63d96fe8   ; O+0x5c（第1条）
+    63d9775a add.w r0,r4,#0xac
+    63d9775e bl 0x63d96fe8   ; O+0xb0（第2条）
+  0x63d97846 后 0x63d978d4 清 O+4 计数：
+    63d978e0 0023      movs r3,#0
+    63d978e2 2371      strb r3,[r4,#4]      ; O+4=0
+  （set-valid-count 清零：0x63d978cc: movs r3,#0; str.w r3,[r0,#0xa04]; bx lr）
+
+2.4 写入（暂存/提交）：0x63d992ba（r0=O, r1=AedResult*, r2=commit_flag）
+    63d992ba 38b5      push {r3,r4,r5,lr}
+    63d992bc 0446      mov r4,r0
+    63d992be 0379      ldrb r3,[r0,#4]        ; 暂存 count
+    63d992c0 1546      mov r5,r2
+    63d992c2 022b      cmp r3,#2
+    63d992c4 12d8      bhi 0x63d992ec         ; >2（即已3条）返回0
+    63d992c6 5a1c      adds r2,r3,#1
+    63d992c8 0271      strb r2,[r0,#4]
+    63d992ca 5422      movs r2,#0x54
+    63d992cc 02fb0303  mla r3,r2,r3,r0        ; O + count*0x54
+    63d992d0 03f10800  add.w r0,r3,#8         ; O+8+count*0x54
+    63d992d4 fdf7a3fb  bl 0x63d96a1e         ; 复制/构造 AedResult
+    63d992d8 55b1      cbz r5,0x63d992f0
+    63d992da 04f58270  add.w r0,r4,#0x104     ; H
+    63d992de 211d      adds r1,r4,#4          ; O+4
+    63d992e0 fff7c8ff  bl 0x63d99274         ; 提交当前组到环
+    63d992e4 0023      movs r3,#0
+    63d992e6 0120      movs r0,#1
+    63d992e8 2371      strb r3,[r4,#4]        ; 暂存 count 清零
+    63d992ea 38bd      pop {r3,r4,r5,pc}
+    63d992ec 0020      movs r0,#0
+    63d992ee 38bd      pop {r3,r4,r5,pc}
+    63d992f0 0120      movs r0,#1
+    63d992f2 38bd      pop {r3,r4,r5,pc}
+  语义：O+4 是“当前暂存组”，最多3条；commit_flag 非0 时将暂存组
+  拷贝到环并清空 O+4；commit_flag=0 仅暂存。返回 1 成功，0 满。
+
+2.5 提交当前组：0x63d992a0（O）
+    63d992a0 10b5      push {r4,lr}
+    63d992a2 0446      mov r4,r0
+    63d992a4 211d      adds r1,r4,#4          ; r1=O+4 暂存组
+    63d992a6 00f58270  add.w r0,r0,#0x104     ; r0=H
+    63d992aa fff7e3ff  bl 0x63d99274
+    63d992ae 0023      movs r3,#0
+    63d992b0 2371      strb r3,[r4,#4]        ; O+4 count=0
+    63d992b2 10bd      pop {r4,pc}
+
+2.6 环形写入：0x63d99274（r0=H, r1=当前组）
+    63d99274 10b5      push {r4,lr}
+    63d99276 0446      mov r4,r0
+    63d99278 d0f8000a  ldr.w r0,[r0,#0xa00]  ; cursor
+    63d9927c 0130      adds r0,#1
+    63d9927e 0928      cmp r0,#9
+    63d99280 c8bf      it gt
+    63d99282 0020      movgt r0,#0           ; >9 -> 0
+    63d99284 c4f8000a  str.w r0,[r4,#0xa00]
+    63d99288 0002      lsls r0,r0,#8         ; cursor*0x100
+    63d9928a 2018      adds r0,r4,r0         ; H+cursor*0x100
+    63d9928c fff7e0ff  bl 0x63d99250        ; 复制整组
+    63d99290 d4f8043a  ldr.w r3,[r4,#0xa04] ; valid_count
+    63d99294 0a2b      cmp r3,#0xa
+    63d99296 18bf      it ne
+    63d99298 0133      addne r3,#1           ; 不到10才+1
+    63d9929a c4f8043a  str.w r3,[r4,#0xa04]
+    63d9929e 10bd      pop {r4,pc}
+
+2.7 整组复制：0x63d99250（dst=r0, src=r1）
+    63d99250  f8b5      push {r3,r4,r5,r6,r7,lr}
+    63d99252  0e46      mov r6,r1
+    63d99254  0546      mov r5,r0
+    63d99256  0746      mov r7,r0
+    63d99258  16f8043b  ldrb r3,[r6],#4        ; 复制 count 字节，src+=4
+    63d9925c  0024      movs r4,#0
+    63d9925e  05f8043b  strb r3,[r5],#4        ; dst count，dst+=4
+    63d99262  2819      adds r0,r5,r4
+    63d99264  3119      adds r1,r6,r4
+    63d99266  5434      adds r4,#0x54
+    63d99268  fdf7d9fb  bl 0x63d96a1e         ; 复制每条 AedResult
+    63d9926c  fc2c      cmp r4,#0xfc
+    63d9926e  f8d1      bne 0x63d99262
+    63d99270  3846      mov r0,r7
+    63d99272  f8bd      pop {r3,r4,r5,r6,r7,pc}
+  复制 count(1B)+3×0x54；padding 1..3 不写（构造时已清零）。
+
+2.8 读取函数
+  (a) valid_count：0x63d98d00（r0=H）
+    63d98d00 d0f8040a  ldr.w r0,[r0,#0xa04]
+    63d98d04 7047      bx lr
+  (b) 按龄取槽：0x63d98d06（r0=H, r1=age；0=最新）
+    63d98d06 d0f8043a  ldr.w r3,[r0,#0xa04]
+    63d98d0a 9942      cmp r1,r3
+    63d98d0c 09da      bge 0x63d98d22        ; age>=valid -> NULL
+    63d98d0e 0029      cmp r1,#0
+    63d98d10 09db      blt 0x63d98d26         ; age<0 -> NULL
+    63d98d12 d0f8003a  ldr.w r3,[r0,#0xa00] ; cursor
+    63d98d16 591a      subs r1,r3,r1          ; cursor-age
+    63d98d18 48bf      it mi
+    63d98d1a 0a31      addmi r1,#0xa          ; mod10
+    63d98d1c 0902      lsls r1,r1,#8
+    63d98d1e 4018      adds r0,r0,r1           ; H+index*0x100
+    63d98d20 7047      bx lr
+    63d98d22 0020      movs r0,#0
+    63d98d24 7047      bx lr
+    63d98d26 0020      movs r0,#0
+    63d98d28 7047      bx lr
+  (c) 最新读取：0x63d98d2a（r0=O, r1=out_ptr, r2=out_count_byte）
+    63d98d2a 70b5      push {r4,r5,r6,lr}
+    63d98d2c 00f58276  add.w r6,r0,#0x104     ; H
+    63d98d30 3046      mov r0,r6
+    63d98d32 0c46      mov r4,r1
+    63d98d34 1546      mov r5,r2
+    63d98d36 fff7e3ff  bl 0x63d98d00        ; valid_count
+    63d98d3a 0028      cmp r0,#0
+    63d98d3c 03dc      ble 0x63d98d3e
+    63d98d46 3046      mov r0,r6
+    63d98d48 0021      movs r1,#0
+    63d98d4a fff7dcff  bl 0x63d98d06        ; get_slot(H, age=0)
+    63d98d4e 031d      adds r3,r0,#4
+    63d98d50 2360      str r3,[r4]           ; *out=slot+4
+    63d98d52 0378      ldrb r3,[r0]          ; 槽内 count（u8）
+    63d98d54 0120      movs r0,#1
+    63d98d56 2b70      strb r3,[r5]          ; *out_count=slot.count
+    63d98d58 70bd      pop {r4,r5,r6,pc}
+    63d98d3e 0020      movs r0,#0
+    63d98d40 2060      str r0,[r4]           ; *out_ptr=0
+    63d98d42 2870      strb r0,[r5]          ; *out_count=0
+    63d98d44 70bd      pop {r4,r5,r6,pc}
+  (d) 实际调用现场：0x63d98d5a
+    63d98d68 ldr r0,[r1,#8]   ; 读取 ResultCalculator 对象 +8 的 store 指针
+    63d98d6a mov r1,sp
+    63d98d6c str r3,[sp]
+    63d98d6e bl 0x63d98d2a    ; get_latest(store, &ptr, &count_byte)
+    之后 0x63d98d7c 将结果交给 0x63d9897c。
+
+====================================================================
+三、对象/数组/游标/有效数总表
+====================================================================
+名称                         对象侧偏移   实际 VA（O=0x645c95b0）
+vptr                         +0x000       0x645c95b0
+当前暂存组 count (u8)        +0x004       0x645c95b4
+当前暂存条0                  +0x008       0x645c95b8
+当前暂存条1                  +0x05c       0x645c960c
+当前暂存条2                  +0x0b0       0x645c9660
+历史环 H = slot0             +0x104       0x645c96b4
+slot i (i=0..9)              +0x104+i*0x100
+  每槽 count (u8)            槽+0
+  每槽条0/1/2                槽+4/+0x58/+0xac
+cursor（u32）                H+0xa00=O+0xb04  0x645ca0b4
+valid_count（u32）           H+0xa04=O+0xb08  0x645ca0b8
+注意：R3 资料写的 “[r0+0xa00]/[r0+0xa04]” 是相对 H（历史环基址）
+      的偏移；若把对象基址 O 当 r0，应写成 O+0xb04/O+0xb08。
+      旧交接/资料中若把 r0 误当对象基址，必须按本报告更正。
+
+====================================================================
+四、状态与边界
+====================================================================
+已证实（静态）：
+  - O、H、槽数、组大小、cursor/valid_count 偏移；
+  - 写者是 O+4 暂存组 → 0x63d992ba；提交 0x63d992a0/0x63d99274；
+    commit 时 cursor=(cursor+1)%10 并写入新 cursor 对应槽；
+  - 读取最新用 0x63d98d2a → 0x63d98d06(H,0) → H+cursor*0x100；
+  - cp_obs29 固定读 H(slot0) 是错误的最新读取方法。
+推测：
+  - 运行实例 O=0x645c95b0 在多次启动中稳定；一般定位仍可按
+    SequenceMonAnimal+0x200170 或 ResultCalculator+8 间接指针读取。
+未知：
+  - 0x63d992ba 的具体调用者/调用条件未在本轮 xref 中闭合（可能由
+    回调/外部函数表调用）；这不影响其写入布局语义。
+  - valid_count 在并发下的原子性未分析；读取设计应先读 count 再读
+    cursor 并做边界检查，必要时重复校验（只写设计，不实现上机）。
+
+====================================================================
+五、只写设计：读取最新结果（不在本任务实现）
+====================================================================
+def read_latest_result(O):
+    H = O + 0x104
+    n = read_u32(H + 0xa04)          # valid_count
+    if n == 0: return None
+    c = read_u32(H + 0xa00)          # cursor
+    if c >= 10: return "STRUCT_ERROR"
+    slot = H + c*0x100
+    m = read_u8(slot)                # 本帧 AedResult 数量 0..3
+    if m > 3: return "STRUCT_ERROR"
+    entries = [read_0x54(slot+4+i*0x54) for i in range(m)]
+    return {"slot_index": c, "entries": entries, "history_valid": n}
+
+若需要 10 帧历史：
+  for k in range(min(n,10)):
+      idx = (c - k) % 10
+      slot = H + idx*0x100
+      # 读取 slot+0 的 u8 count 和 0x54 entries
+  不要使用固定 H（slot0）代替“最新”，除非 c==0。

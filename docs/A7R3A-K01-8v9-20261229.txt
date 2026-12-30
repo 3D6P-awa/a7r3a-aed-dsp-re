@@ -1,0 +1,124 @@
+A7R3A Stage74 K01 8-tap vs 9-tap 复核报告
+============================================================================================
+范围：PC 离线静态/仿真/端到端复跑；未连接相机，未加载固件，未写 Flash，未训练，未生成替换包。
+标签：D=文件字节/指令；C+=宿主离线模型（可含硬件 f42/dump 约束）；U=未知/未硅证。
+
+0. 结论（先看）
+--------------------------------------------------------------------------------------------
+- 实测硬件有效核：采用 manifest 全 9-tap（C+，硬件 f42 与整帧分数支持）。
+- 撤回 m2/m12 的“硬件 op3 必为 8-tap，PC 必须把 K01 清零”结论；该结论只是“若 manifest blob 按原样
+  线性复制到 0x5800”的静态/仿真读槽结果，而运行时 0x5800 staging/PE-local alias 未实测（U）。
+- 9-tap 用真机 sync3_hw_f42 跑 N5/N6：
+    score=0.999846995 (float32 rounded), exact=0.999847054482, acc29=2303061
+  K01 置零（8-tap，复现原 proto '+' 舍入）：
+    score=0.397006989, acc29=-109599
+  若同时启用 B64 '-' 舍入：score=0.404725999, acc29=-101190（同样远不对硬件）。
+- 硬件 sync3_aed_driver.bin +0x20 = 0.999847412 (0x3f7ff600); 9-tap 与硬件 6 位小数一致。
+- 9-tap 与 8-tap 的观测分数相反，来源不是“哪个分数更接近”，而是 8-tap 使用了一个未经硅证的恒等 staging
+  映射并把唯一的 9th tap 人工清零；真机 f42 上没有对应硬件路径。
+
+1. manifest op3 与 firmware 字节核对 [D]
+--------------------------------------------------------------------------------------------
+firmware: E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin (SHA-256=A3E0D18DEA450B1FAF49ACE7CBA0BA1EB1CD3F118B88D21E076438B584A2E93D, size=1080708)
+op3 ptr_va=0x530069b0 blob_file_off=0x49a30 dims=[4, 3, 1, 18]
+manifest blob SHA-256=2EE772EAB6BCC1653CC7FF66CF1729B91EBD94C54CF59293CCDB70BE30FDA6D1; equals firmware slice=True
+  slot 0: sum|.| all-ch=  25384, nonzero_ch=18
+  slot 1: sum|.| all-ch=  35717, nonzero_ch=18
+  slot 2: sum|.| all-ch=  27276, nonzero_ch=18
+  slot 3: sum|.| all-ch=      0, nonzero_ch= 0
+  slot 4: sum|.| all-ch=  27421, nonzero_ch=18
+  slot 5: sum|.| all-ch=  55406, nonzero_ch=18
+  slot 6: sum|.| all-ch=  36617, nonzero_ch=18
+  slot 7: sum|.| all-ch=      0, nonzero_ch= 0
+  slot 8: sum|.| all-ch=  32094, nonzero_ch=18
+  slot 9: sum|.| all-ch=  25900, nonzero_ch=18
+  slot10: sum|.| all-ch=  23286, nonzero_ch=18
+  slot11: sum|.| all-ch=      0, nonzero_ch= 0
+K01=slot1: sum|.|=35717 max|.|=6206 nonzero=18/18；pad slots 3/7/11 全 0。
+=> manifest 确实是 18 通道 × 3×4(pad) 的 9 个真实 tap + 3 个零 pad；slot1=K01，绝非零。
+
+2. B64/op3 PE 流静态读槽 [D-static]
+--------------------------------------------------------------------------------------------
+码本：nested[5] CB6 file 0x58050 / 106 bundles；stream 0x53000b64 共 114 words（含 return）。
+  w019 0x53000bb0: M1:ld.sh [R1][O]  role=bias byte_off=None
+  w021 0x53000bb8: M1:ld.sh [R2][I]  role=weight byte_off=4
+  w022 0x53000bbc: M1:ld.sh [R5+imm_a][I]  role=weight byte_off=20
+  w028 0x53000bd4: M1:ld.sh [R5+imm_a][I]  role=weight byte_off=8
+  w033 0x53000be8: M1:ld.sh [R5+imm_a][I]  role=weight byte_off=10
+  w038 0x53000bfc: M1:ld.sh [R5+imm_a][I]  role=weight byte_off=12
+  w043 0x53000c10: M1:ld.sh [R5][O]  role=weight byte_off=0
+  w044 0x53000c14: M1:ld.sh [R5+imm_a][I]  role=weight byte_off=18
+  w048 0x53000c24: M1:ld.sh [R5+imm_a][I]  role=weight byte_off=16
+权重字节偏移集合：[0, 4, 8, 10, 12, 16, 18, 20]；缺失：[2, 6, 14, 22]
+=> 在 0x5800+24*chIdx 的恒等 staging 前提下，B64 只读 {0,4,8,a,c,10,12,14}，不读 +2(slot1=K01)，
+   不读 +6/+14/+22(pad)。这与 m2/m12 的 8 读槽结果一致。
+
+3. 为什么与端到端结果矛盾
+--------------------------------------------------------------------------------------------
+3.1 真机 f42 端到端 [C+ + 硬件 f42 约束]
+  manifest9_plus         score=0.999846995 exact=0.999847054482 acc29=2303061 h49=0 h50=-10
+  manifest9_minus        score=0.999846995 exact=0.999847054482 acc29=2303061 h49=0 h50=-10
+  b64_stream8_minus      score=0.404725999 exact=0.404726326466 acc29=-101190 h49=848 h50=-14
+  b64_stream8_plus       score=0.397006989 exact=0.397006779909 acc29=-109599 h49=851 h50=-14
+  B64 '-' vs '+' 在本 f42 上 score/acc29 变化：0（仍保留 y18 的 1 LSB 静态差异，C+/U）。
+3.2 单 tap drop 扫描（真机 f42，全 3×3 模型每次仅清一个 manifest tap）[C+]
+  drop_ky0_kx0   slot= 0 score=0.930415988 acc29=679764 h49=575
+  drop_ky0_kx1   slot= 1 score=0.404725999 acc29=-101190 h49=848
+  drop_ky0_kx2   slot= 2 score=0.999866009 acc29=2337503 h49=-1
+  drop_ky1_kx0   slot= 4 score=0.994965971 acc29=1385812 h49=325
+  drop_ky1_kx1   slot= 5 score=0.000002000 acc29=-3483117 h49=1993
+  drop_ky1_kx2   slot= 6 score=0.909573019 acc29=605123 h49=613
+  drop_ky2_kx0   slot= 8 score=0.999795973 acc29=2226929 h49=26
+  drop_ky2_kx1   slot= 9 score=0.997596979 acc29=1580369 h49=254
+  drop_ky2_kx2   slot=10 score=0.999219000 acc29=1875463 h49=151
+  => 只有“完整 9-tap”落在硬件 0.999847 六位小数；K01 drop 暴跌到 0.405（'-'；复现 '+' 为 0.397），K02/K20 等单项也不匹配。
+3.3 简单的 staging base 偏移扫描（把 8 个读槽按 delta_i16 映射到 manifest 12 槽）
+  delta=-4 slots=[8, 10, 0, 1, 2, 4, 5, 6] score=0.481175005
+  delta=-3 slots=[9, 11, 1, 2, 3, 5, 6, 7] score=0.000000000
+  delta=-2 slots=[10, 0, 2, 3, 4, 6, 7, 8] score=0.000000000
+  delta=-1 slots=[11, 1, 3, 4, 5, 7, 8, 9] score=0.000000000
+  delta=+0 slots=[0, 2, 4, 5, 6, 8, 9, 10] score=0.404725999
+  delta=+1 slots=[1, 3, 5, 6, 7, 9, 10, 11] score=0.005754000
+  delta=+2 slots=[2, 4, 6, 7, 8, 10, 11, 0] score=0.000000000
+  delta=+3 slots=[3, 5, 7, 8, 9, 11, 0, 1] score=0.000000000
+  delta=+4 slots=[4, 6, 8, 9, 10, 0, 1, 2] score=0.000000000
+  => 没有任何简单 +2/base-shift 读槽映射能恢复到硬件分数；不是“把 K01 移到 +4 就能解释”的简单偏移。
+3.4 sync_b0 独立整帧 [C+]
+  Stage74 corner warp, crop(122,43,96), manifest9: score=0.999827981 acc29=2272109
+  同链 K01 drop (8-tap):                       score=0.855350018 acc29=465880
+  独立硬件 sync_w0:                            score=0.999817000
+  => 两个独立帧（sync3 真机 f42、sync_b0 全链）都支持 manifest 9-tap；8-tap 不是可用的硬件等效模型。
+
+4. 其他 depthwise 是否共享 K01 drop [D-static + C+ sensitivity]
+--------------------------------------------------------------------------------------------
+- N2 op2(0x518031cc) 与 N5 op1(0x53006568)/op9(0x530085b0) 走通用 EngineB depthwise 流
+  （N2 op2 stream 0x5180017c；N5 op1/op9 stream 0x53000038），不是 B64 的 8 个独立 ld.sh 读槽结构。
+- m6 §3.2 的逐周期读序为 0x4800,02,08,0a,10,12,04,0c,14（+0,+2,+4,+8,+a,+c,+10,+12,+14），
+  9 个真实 tap 全部出现，只跳过 zero pad +6/+e/+16。m3 证明 op1/op9 读 0x5800 权重区；静态解码匹配该三块布局。
+- N2 op2 K01 drop 的实测约束：full9 h2 mean_corr=0.93963 / mae=233.45；dropK01 corr=0.89578 / mae=339.71
+- N5 op1 K01 drop score=0.999742985（full9=0.999846995）；N5 op9 K01 drop score=0.990629971
+- 结论：无证据表明 N2 op2/N5 op1/op9 共享 K01 drop；不得把 K01 置零逻辑推广到其它 depthwise，也不改其权重。
+
+5. 仍为 U 的缺失判据与最小验证实验
+--------------------------------------------------------------------------------------------
+U1（唯一关键缺口）：运行时 0x5800 权重 staging 的字节序/是否压缩/置换/对齐，以及 DMA window→PE-local
+   alias 的真实映射。m2 的 builder 仅证明“源 blob+72*core, 目的窗口列表, len=72B”；并没有直接观测
+   硬件把哪 72 B 写到 PE-local 0x5800+24*ch 的字节序。
+U2：B64 的 8 个读槽在真实 staging 下对应的 manifest 槽位集合；是否由非恒等布局把 9 个真实权重
+   打包/重排成 8 个被读槽+其它等价路径（静态解码只按假定 identity staging 解读）。
+U3：m2/m12 仿真器对 23 个 patch-on-fault M-op 的硅语义未证（两者共享同一批补丁假设），但这不是唯一依据：
+   U1/U2 直接决定读槽含义；需要真实 staging 字节或 PE 读 trace 才能闭合。
+
+最小实验（仅写入请求，不执行）：
+  E1. 同一 execId 下 dump core0 PE-local 0x5800..0x5848（72 B），以及若可导出的 worker alias；
+      同时 dump AedInputParam/驱动参数和 SA5 header，确认是否就是 op3 staging 后内容。
+  E2. 若本地 workspace 不可 dump：经用户另行批准后，用只改 K01 的受控权重做单点 impulse/端到端两次实验，
+      或抓 PE 对 0x5800+2 的读 trace；比较 K01-only 响应与 8/9-tap 预测。
+  E3. 在 E1/E2 之前，PC 参考固定使用 manifest 9-tap；所有“K01 置零”的结果只作为敏感性/C+，
+      不得写成硬件事实或用于调权重/凑分。
+
+6. 证据等级与门禁
+- D：firmware/manifest blob 哈希一致；slot1 非零；B64 静态读槽集合；通用 EngineB 读槽/三块布局（m6 D-static）。
+- C+：真机 f42 的 9-tap 分数与硬件 N6 头分数一致；8-tap 暴跌；单 tap drop/base-shift 扫描；sync_b0 整帧支持。
+- U：运行时 staging 字节序/layout 与读槽对应；patch-on-fault 硅语义；A7R3A 自身验收。
+- 门禁：NATIVE_TRAINING_BLOCKED_U / INCOMPLETE_U（未训练、无最终 bird-only 包）。

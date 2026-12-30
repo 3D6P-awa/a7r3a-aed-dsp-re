@@ -1,0 +1,380 @@
+A7R3A Stage71 Task A: 六核 pre-SE 数值前向与 score 对齐
+================================================================================
+日期：2026-12-28
+范围：仅 PC 离线；未连接相机、未加载/挂载固件、未写 Flash、未训练、未生成替换包。
+对象：sa_aed.bin（R3 v3.10 与 A7R3A 逐字节相同，MD5 4c22de8c53b0a77f63e843bd7675f401）。
+      sync_b0.bin/sync_w0.bin 只作 SA 黄金测试向量，不是 A7R3A 相机验收。
+证据等级：D=文件字节/指令/原始日志；C+=宿主仿真（非硅上实测）；U=未知。
+
+================================================================================
+0. 结论（按验收格式）
+================================================================================
+结论：B —— 首个差异不在六核分片/通道顺序/GAP/FC1/FC2，而在 N6 SE 的
+“标量 sigmoid/scale”步骤；给出精确通道和修正模型如下。
+
+- 六核分片与通道顺序 [C+，字节/地址 D]：
+  5 个 5x5 分支输出按 branch-major 排列：30 ch/分支 x 5 = 150 ch，自然顺序：
+    ch 0..29=branch0(op7/8)，30..59=branch1(op9/10)，60..89=branch2(op11/12)，
+    90..119=branch3(op13/14)，120..149=branch4(op15/17)。
+  pre-SE 存储区 0xA210..0xB020 = 150 ch x 12 int16（3x4，有效位置
+  {0,1,2,4,5,6,8,9,10}，跳过 3/7/11）。分支基址 0xA210/0xA4E0/0xA7B0/
+  0xAA80/0xAD50，步长 0x2D0（30 ch x 12 x 2B）。
+  SE 六核分片：core u = 通道 25u..25u+24；hidden 15 分片 3/3/3/2/2/2
+  （core0=0..2,c1=3..5,c2=6..8,c3=9..10,c4=11..12,c5=13..14）。
+  150 通道顺序与 PC 全局 feat_pre 顺序一致，不需要置换。
+
+- 逐阶段数值对比 [C+]：
+    GAP        150/150 逐值相等
+    FC1 hidden  15/15  逐值相等
+    FC2 logits 150/150 逐值相等
+    scalar scale 73/150 相等；77/150 不等（76 个 +1、1 个 +2，max 2 LSB）
+      -> 首个差异：通道 0（core0，0..24 片）；该通道 FC2 logit=-23,521,121；
+         PC scale=1916，硬件逐位模型 scale=1915（PC-HW=+1）。
+      -> 唯一 delta=2 的通道：channel 43（PC 5301，HW 5299）。
+    stage14 gate / feat_se：1150/1350 逐值相等；200/1350 不等
+      （-1:51 个，+1:138 个，+2:11 个；涉及 68/150 通道；max 2 LSB）
+      -> 首个差异：channel 0，位置 (y=0,x=0)：PC=-217，六核逐位=-216。
+    对照：六核分片结构 + PC scale 表 -> 与全局 PC feat_se 1350/1350 完全相等。
+    修正后：全局 150->15->150 用硬件逐位 sigmoid -> 与六核 1350/1350 完全相等。
+  => 结构分片/通道顺序/GAP/FC1/FC2/stage14 公式都不是差异源；差异只在
+     PC 参考模型的标量 sigmoid 近似与 float->int 舍入口径。
+
+- 修正模型 [C+，精确位置与公式见 §4]：
+  PC 的 N6 SE 标量门控必须使用 unit0 标量 sigmoid 的逐位 float32 复刻：
+    z = -(float32(logit) * 2^-22)
+    range reduction: n = floor(z*log2e)（不是 PC 的 floor(x*log2e+0.5)）
+    分离 r^2 多项式：p1=((((r2*C12+C13)*r2)+1)*r)，
+                   p2=(((r2*C14+C0)*r2))
+    exp = (p1+p2+1)*2^n；sigmoid=1/(1+exp)
+    clamp(sigmoid, 0, 0x3dffff00)；scale = int(sigmoid * 2^19)（截断 ftoi，
+    不是 np.rint）
+  等价实现：E:\Agent\a7r3a_aed_ref.py::sigmoid_gate_q19（A7R3A-AED-T4a 报告
+  6000 点与宿主模型零差异）。
+  77 个 scale 差异的分解（仅诊断用途）：
+    - 75 个可由“np.rint -> 截断 ftoi”直接解释；
+    - 2 个（ch7, ch43）在截断口径下仍受 PC 简化多项式/范围缩减影响；
+    - 另 2 个（ch9, ch101）由两者叠加造成。
+  注意：不是简单只改 rint；要同时使用硬件逐位 float32 sigmoid 与截断 ftoi。
+
+- 真实 PE 流复核 [C+，非硅上]：
+  对 6 核 x stage12/13/14（E/F/D，bank k1/k1/k2）共 18 次实际 PE 流执行
+  （注入本次真实 GAP/record18/hidden15/record19/pre-SE/scale 数据）：
+    stage12 hidden 15/15、stage13 logits 150/150、stage14 feat_se 1350/1350
+    与闭式六核模型逐值相等；0 错误、0 缺失。
+  用 PC scale 表跑真实 stage14 D 流：6/6 核得到 PC 全局 feat_se（1350/1350）。
+  => 闭式六核模型与真实 PE 流一致；六核分片本身数值等价。
+
+- 喂入 Stage70 六核 G/op20 与 op29 [C+]：
+  feat_se_global（PC）  : acc49=4,260,447  hidden49=2080  acc29=-3,735,847  score=6.47e-7
+  feat_se_6core + PC epilogue : acc49=4,261,109  hidden49=2081  acc29=-3,738,013  score=6.42e-7
+  Stage70 六核 G 重跑（feat_se_6core，未改正支流舍入）：
+    0 错误、100 唯一行；hidden49=2080；score=6.48e-7；
+    与 PC-feat6-PC-epilogue 比 80 exact + 20 diff1 + 0 >1 LSB；
+    运行结果与离线 stream epilogue 100/100 完全一致。
+  => feat_se 的 <=2 LSB 差异只让 acc49 改变 +662、hidden49 变化 1 LSB 左右，
+     score 仍在 ~6.4e-7，远未接近真机 0.999817。大 score 差异不在六核 pre-SE
+     分片或本步骤公式内。
+
+- U（仍需硅上判据）：
+  1) 0x16030 的逐元素内容是否等于经本修正后的 PC feat_se；
+  2) 更上游：真机 feat_pre（5x5 分支输出）是否等于 PC feat_pre（PC N0–N5
+     特征/输入管线数值一致性未在本轮验证）；
+  3) 同 execId 抓拍 0x16030/0x4000/0x5000/0x6000（以及 0xA210/0xB020/
+     0x16b88）仍是必要条件；A7R3A-G-input-dump-request-20261228.txt 只作请求，
+     本轮未执行。
+  不能把本次 <=2 LSB 结果当作“真机 0x16030 已证等于 PC feat_se”；只能说明
+  “在 feat_pre=PC feat_pre、公式=C+ 模型的条件下，六个核与全局数学等价”。
+
+================================================================================
+1. 输入与 PC 基线复核 [C+]
+================================================================================
+输入：
+  sync_b0.bin = 320x213 UYVY；odd bytes=Y；ROI(170,91,96x96) 即 Y[43:139,122:218]；
+  PIL BILINEAR -> 64x64；int16 <<7（x128）。
+PC 基线（本轮重算；未改历史文件）：
+  f42  (N4+N2)                       : (42,14,14) int16
+  f60  (N5/S6)                       : (60,7,7)  int16
+  feat_pre (5 个 5x5 分支输出)       : (150,3,3) int16，范围 [-3919, 9082]
+  feat_se_global (PC 应用 N6 SE 后)   : (150,3,3) int16，范围 [-3276, 7790]
+  acc49=+4,260,447  hidden49=+2,080  acc50=-8,065,667  hidden50=-39
+  hidden[100] nonzero=96，范围 [-39, 2080]
+  与 Stage70 旧 npy 对比：sync_featSE.npy 完全一致=True；
+                           sync_hidden_pc.npy 完全一致=True。
+  权重：w20=(100,1352) int16，PC 点积取前 1350 列；b21=(100,) int16；
+        bias_mul=0x100，q=11，Leaky 0xA3D7/2^22。
+  record18/19/20 padding（D 字节）：
+    op18 (15x152): 第 150、151 列全 0（15 行均 0）
+    op19 (150x16): 第 15 列全 0（150 行均 0）
+    op20 (100x1352): 第 1350、1351 列全 0（100 行均 0）
+  => 硬件即使按 152/16/1352 全宽度读取，padding 权重为 0，不会改变点积。
+
+5x5 分支 -> pre-SE 存储（D/C+）：
+  branch  op(5x5)/bias  hw 基址   范围（含 12-slot/通道）
+    0       op7/op8      0xA210    0xA210..0xA4DF
+    1       op9/op10     0xA4E0    0xA4E0..0xA7AF
+    2       op11/op12    0xA7B0    0xA7B0..0xAA7F
+    3       op13/op14    0xAA80    0xAA80..0xAD4F
+    4       op15/op17    0xAD50    0xAD50..0xB01F
+  每分支 30 ch x 12 int16 x 2B = 0x2D0=720B；五分支合计 0xE10=3600B
+  = 0xA210..0xB020（=150 ch x 12 i16）。
+  T3 stages 6..10（5x5 分支）写地址核对：每个 core 对每个分支写 5 个通道
+  （每通道 12 slot，共 60 i16）：unit u 的起始 = 分支基址 + (5u)*24B，
+  通道 5..9/10..14/15..19/20..24/25..29（u=1..5 已在 T3 JSON 逐分支核对）。
+  分支顺序/权重对：stage6..10 = (op7/8),(op9/10),(op11/12),(op13/14),(op15/17)
+  （stage69_ref.py A_BRANCH_PAIRS，静态标量描述符访问；与本表基址顺序一致）。
+  因此 5x5 生产者分工=每核每分支 5 ch；而 SE 消费者分工=每核连续 25 ch
+  （25u..25u+24）。两者都对应同一个 150 通道自然序，不需要置换，但边界
+  并不相同（例如 core1 的 SE 片 25..49 跨 branch0 末 5 通道 + branch1 前 20 通道）。
+
+================================================================================
+2. 六核分片/地址表（T3 地址核对）[D/C+]
+================================================================================
+core/unit    hidden(片)   hidden 写址       FC1 权重行   logits(片)   FC2 权重行
+0/unit0-main 0..2         0xB020..0xB024    0..2         0..24        0..24
+1/subunit1   3..5         0xB026..0xB02A    3..5         25..49       25..49
+2/subunit2   6..8         0xB02C..0xB030    6..8         50..74       50..74
+3/subunit3   9..10        0xB032..0xB034    9..10        75..99       75..99
+4/subunit4   11..12       0xB036..0xB038    11..12       100..124     100..124
+5/subunit5   13..14       0xB03A..0xB03C    13..14       125..149     125..149
+
+core/unit    pre-SE 区(600B, 25ch x 12)    scale 读址(25 个, stride 8B)  feat_se 输出(225 i16=450B)
+0/unit0-main 0xA210..0xA468                 0xBAB0..0xBB70               0xB020..0xB1E0
+1/subunit1   0xA468..0xA6C0                 0xBB78..0xBC38               0xB1E2..0xB3A2
+2/subunit2   0xA6C0..0xA918                 0xBC40..0xBD00               0xB3A4..0xB564
+3/subunit3   0xA918..0xAB70                 0xBD08..0xBDC8               0xB566..0xB726
+4/subunit4   0xAB70..0xADC8                 0xBDD0..0xBE90               0xB728..0xB8E8
+5/subunit5   0xADC8..0xB020                 0xBE98..0xBF58               0xB8EA..0xBAAA
+  注：每核 225 个 int16 = 450B；core5 覆盖 0xB8EA..0xBAAA（T3 JSON 写址
+      min/max 与此一致）。
+
+注：T3 JSON 只含 unit1..5；unit0 的 stage12 写 3 个 hidden、stage13 写 25
+logits、stage14 写 225 i16 来自 R3 ws_6 §6 与 A7R3A-G-input-audit-20261228.txt。
+
+T3 unit1..5 JSON 地址核对（全部 True）：
+  - stage12 hidden 写址 = 0xB020+2*片首..片尾（3/3/3/2/2/2）；
+  - stage12 读取 record18 期望权重行（每行 304B；unit1..4 另见 row0 12B
+    与下一行 16B 的预取/越界读，unit5 无下一行读；不改变输出，PE 流复核已证实）；
+  - stage12 每核读 GAP 区 304B（0xB040..0xB170，含 2 个零权重 pad 字）；
+  - stage13 logits 写址 = 0xB040+4*片首..（25 个 int32/core）；
+    每核读取 record19 的 25 个权重行（每行读 15 个有效 i16，跳过 col15）；
+    每核读取全部 15 个 hidden（0xB020..0xB03D，30B）；
+  - stage14 读取本核 25 通道 x 有效 9 位置（9 位置={0,1,2,4,5,6,8,9,10}）；
+    unit1..4 另有 1 个 2B 边界越界读（0xA6C0/0xA918/0xAB70/0xADC8，即下一核
+    首通道地址），unit5 无；此越界读不改变输出（PE 流实测与闭式模型逐值一致）；
+  - stage14 读取本核 25 个 scale（stride 8B）；
+  - stage14 写本核 225 个 int16（25ch x 9），六核连续覆盖 0xB020..0xBAAC。
+  证据文件：A7R3A-codebook-t3-units-20261227.json；本轮的
+  backbone_work/sixcore_preSE_result.json（t3_address_check 字段）。
+
+stage11 GAP 六核分工（stage11_ref.py / native_forward68_out.txt [C+；D-static]）：
+  core u 处理通道 25u..25u+24；每通道对 12 i16 块的 9 个有效位置求和 S：
+    p = S*0x0E39 + (+0x2000 if S>=0 else -0x2000)
+    clamp p to [-0x1FFFFFFF, 0x1FFFBFFF]
+    y = s16(p >> 14)
+  先写 raw 8B-stride 槽 0xB170+8c，再压缩到 0xB040+2c 的 150 个 i16
+  （E 前 record18 DMA 覆盖 0xB170 起 raw 槽，不影响 packed 0xB040..0xB16C）。
+  本轮六核按通道逐核计算，与 PC 全局 gap 150/150 相等。
+
+标量 sigmoid/scale [C+；A7R3A-G0 结论]：
+  标量 sigmoid 循环只在 unit0 标量控制器执行（subunit1..5 无该常量/循环），
+  入口后顺序处理 150 个 int32 logits，写 150 个 u16 scale 到 0xBAB0+8c；
+  stage14 六核各读自己那 25 个 scale。即“150 个计算、25 个/核消费”，
+  不是每核独立算 25 个 sigmoid；数学上按通道独立，两种拆法等价。
+
+================================================================================
+3. 逐阶段数值对比表（输入/输出 shape、每核覆盖、PC值、六核值、差异、结论）
+================================================================================
+阶段 | 输入 -> 输出 shape | 每核覆盖 | PC 值/摘要 | 六核值/摘要 | 差异 | 结论
+-----|---------------------|----------|-------------|--------------|------|------
+feat_pre(固定输入) | f60(60,7,7)->(150,3,3) | 5x5 分支每核每分支5ch；SE 消费25ch/核 | 范围[-3919,9082] | 同一 PC feat_pre（本轮固定） | 0（定义上） | 输入固定；真机 feat_pre 一致性 U
+stage11 GAP | (150,12)->(150,) i16 +2 pad | 25 ch/核 x 6 | gap_pc 150 个（由 feat_pre sum9 量化） | 相同公式、相同通道顺序 | 150/150 相等 | 等价（结构与数值均同）
+stage12 FC1 | GAP 152 字 x w18(15x152) -> hidden 15 i16 | hidden 3/3/3/2/2/2；每核读全 152 GAP | s1_pc 15 个 | 逐核 acc=s32(w·gap152)；ReLU+0x800 Q12>>12 | 15/15 相等 | 等价
+stage13 FC2 | hidden 15 x w19(150x16) -> 150 int32 | 25 个 logit/核；每核读全 15 hidden | acc2_pc 150 个 | 逐核 25 行点积；col15=0 | 150/150 相等 | 等价
+scalar sigmoid/scale | 150 int32 -> 150 u16（0..65535） | unit0 标量 150 个；scale 25 个/核 | PC: sony_exp + np.rint；ch0=1916；ch43=5301 | 硬件逐位: sigmoid_gate_q19+截断；ch0=1915；ch43=5299 | 73/150 相等；77/150 差（76x+1,1x+2），max2 | B：首个差异；修正为硬件逐位公式
+stage14 gate / feat_se | preSE 150x12 有效9 + scale150 -> (150,3,3) i16 | 25ch x 9=225 i16/核；6核=1350 | feat_se_global 范围[-3276,7790] | feat_se_6core 范围/形态同 | 1150/1350 相等；200/1350差（51x-1,138x+1,11x+2）68通道，max2 | 由 scale 差异传播；gate 公式/分片无差
+控制A | 六核分片 + PC scale 表 -> feat_se | 6核 | PC feat_se_global | 与全局相同（1350/1350 相等） | 0 | 六核分片数学等价
+控制B | 全局公式 + 硬件 scale（修正 sigmoid 后） -> feat_se | 150ch | 修正后全局 | 与 feat_se_6core 相同（1350/1350） | 0 | 修正后全局==六核
+
+数值细节：
+  - FC1 acc 范围 [-12,795,545, 87,323,373]，FC2 acc 范围 [-77,759,907, -16,822,234]；
+    无 int32 溢出；int32 wrap 结果与 int64 点积结果逐值相等（wrap_check True）。
+  - stage12/13 权重 padding 全 0（§1），故 150/15 tap 与 152/16 全宽读入结果相同。
+  - stage14 公式：P=S*x；P'=P+(0x800 if P<0 else -0x800)；
+    T=clip(P', -32768<<12, 32767<<12)；Y=clamp_s16(T>>12)。
+    与 ws_6 0x538003e8（q=12，±0x800，Q12 clip）及真实 PE 流一致。
+
+================================================================================
+4. 首个差异定位与修正模型
+================================================================================
+4.1 首个差异（标量 sigmoid/scale）
+  通道 0：FC2 logit = -23,521,121
+    PC  : sony_exp 的 x*log2e 取最近整数 k=floor(x*log2e+0.5)，Horner，
+          最后 np.rint(sigmoid*2^19)  -> scale=1916
+    六核: unit0 标量循环逐位 float32（floor 范围缩减、分离 r2 多项式），
+          最后 int(sigmoid*2^19) 截断 ftoi -> scale=1915
+  同一 logit 在两端只差 1 个 Q19 scale LSB，但已经足以让 stage14 的
+  channel 0 输出从 PC [-217,1028,2493,-199,-460,-141,1051,-366,-534]
+  变为 [-216,1027,2491,-199,-460,-141,1050,-366,-533]（首位置差 1，
+  部分位置差 2）。
+  其它代表点：
+    ch3  logit -41,302,818: PC 28  vs HW 27
+    ch4  logit -55,643,137: PC 1   vs HW 0
+    ch7  logit -27,678,255: PC 713 vs HW 712
+    ch9  logit -27,843,618: PC 686 vs HW 685
+    ch43 logit -19,227,469: PC 5301 vs HW 5299（max delta=2）
+    ch49 logit -37,536,156: PC 68  vs HW 68（该通道无差，说明不是全体平移）
+    ch101 logit -19,317,850: PC 5189 vs HW 5188
+    ch149 logit -34,833,217: PC 130 vs HW 129
+  全部 77 个差异通道（scale，PC-HW）：
+    0,3,4,5,6,7,9,10,11,12,13,16,19,21,22,23,24,25,27,29,30,31,32,36,38,
+    41,43,50,51,53,54,55,58,59,60,61,63,68,69,70,73,75,76,82,83,84,86,88,
+    91,92,94,97,99,100,101,110,112,114,115,116,120,121,122,124,127,128,129,
+    132,133,134,136,138,139,141,144,145,149
+  全部 68 个 feat_se 差异通道：
+    0,3,4,5,6,7,9,10,12,13,16,19,21,23,24,25,27,30,31,32,36,38,41,43,50,51,
+    53,54,55,58,59,60,61,63,69,70,73,75,82,84,86,88,91,92,97,99,100,101,110,
+    112,114,115,116,120,121,122,127,128,129,132,133,134,136,139,141,144,145,149
+
+4.2 PC 参考模型需要改什么
+  - 需要改的是 PC 参考模型 `sa_aed_pc_proto.py` 的 N6 SE scale 计算
+    （apply_se_and_optional_pool 的 N6 分支），不是改六核分片/通道顺序/
+    权重加载/stage14 门控。
+  - 现 PC 代码：sigmoid()（sony_exp，k=floor(x*log2e+0.5)）+ np.rint
+  - 硬件逐位（替换）：
+      from a7r3a_aed_ref import sigmoid_gate_q19
+      scale = np.array([sigmoid_gate_q19(int(v)) for v in acc2], dtype=np.int64)
+      # stage14: P = preSE * (scale[c] & 0xFFFF);
+      #          P' = P + (0x800 if P<0 else -0x800);
+      #          Y = clamp_s16(clip(P', -32768<<12, 32767<<12) >> 12)
+    其中 sigmoid_gate_q19 来自 E:\Agent\a7r3a_aed_ref.py（L49-96），
+    与 A7R3A-AED-T4a-数值参考-20261227.txt 的 6000 点零差异一致。
+  - 本轮没有覆盖/修改 sa_aed_pc_proto.py 或任何历史报告；新计算放在
+    backbone_work/run_sixcore_preSE.py，输出独立 npy/JSON。
+  - 修正后：全局 PC 模型（N6 SE 用 sigmoid_gate_q19）与六核模型
+    feat_se 1350/1350 逐值相等；op20 之前不再有六核/全局差异。
+
+4.3 修正后对 op20/op29 的影响（模型内传播，不调输入）
+  见 §6 表：acc49 从 4,260,447 -> 4,261,109（+662）；hidden49 从 2080
+  -> 2081（PC epilogue）或 2080（G 流 epilogue）；score 从 6.47e-7 -> 6.4e-7。
+  这远不能解释与 R3 黄金 score 0.999817 的差距。
+
+================================================================================
+5. 真实 PE 流逐核复核 [C+，非硅上]
+================================================================================
+方法：
+  - 用 probe_codebook_switch_t3/units_t3 的同一 scalar cosim 捕获
+    stage12/13/14 的入口 regs/lmem/mem 快照（六个核，bank k1/k1/k2）；
+  - 在快照内存中注入本次真实数据：stage12 写 0xB040 GAP152 与 0xB170
+    record18；stage13 写 0xB020 hidden15 与 0xB298 record19；stage14 写
+    0xA210 pre-SE（150x12）与 0xBAB0 scale（150 个槽，stride 8B）；
+  - 运行 AedPeVliwSimulator68（public_imm_c / public loop counter）实际执行
+    每核的 E/F/D PE codebook 流，捕获写值并与闭式六核模型比较。
+结果（18/18 全部 exact）：
+  core  stage12 hidden       stage13 logits(25)   stage14 feat_se(225)
+    0   3/3  (336 cycles)    25/25 (887 c)        225/225 (1123 c)
+    1   3/3  (339 c)         25/25 (887 c)        225/225 (1123 c)
+    2   3/3  (339 c)         25/25 (887 c)        225/225 (1124 c)
+    3   2/2  (231 c)         25/25 (887 c)        225/225 (1124 c)
+    4   2/2  (231 c)         25/25 (887 c)        225/225 (1124 c)
+    5   2/2  (231 c)         25/25 (887 c)        225/225 (1124 c)
+  每个核的实际写址与 T3 分片表一致；无错误、无缺失、无额外有效写。
+  对照（用 PC scale 表运行同一 stage14 流）：6/6 核得到 PC 全局 feat_se
+  （每核 225 值全部一致）。
+  证据：backbone_work/sixcore_preSE_pe_validation.json；
+        backbone_work/se_snapshots.pkl；脚本 capture_se_snapshots.py、
+        validate_sixcore_se_pe.py。
+  限制：这是宿主 PE 模型（C+）；不证明硅上时序、切表/门铃/物理落点。
+  说明：标量 sigmoid/scale 不在 E/F/D PE 流内（它是 unit0 标量循环）；本轮的
+        硬件逐位 scale 来自 a7r3a_aed_ref.sigmoid_gate_q19（T4a 6000 点对拍），
+        未做硅上直接验证。
+
+================================================================================
+6. 喂入 Stage70 六核 G/op20 与 op29 的传播结果 [C+]
+================================================================================
+版本                                 hidden49 hidden50 nonzero  vs PC基线(100行)          acc29       score
+feat_se_global + PC epilogue（基线）    2080     -39     96      100 exact                 -3,735,847  6.4699e-07
+feat_se_6core  + PC epilogue            2081     -39     96      90 exact, 10 diff1       -3,738,013  6.4166e-07
+feat_se_6core  + G-stream epilogue      2080     -39     96      88 exact, 12 diff1       -3,735,433  6.4802e-07
+feat_se_6core  + +0x400(全T) epilogue   2081     -39     96      88 exact, 12 diff1       -3,738,909  6.3946e-07
+Stage70 六核G重跑(feat6, stream)         2080     -39     96      88 exact, 12 diff1*      -3,735,433  6.4802e-07
+离线等价计算(feat6,+0x400全T，非模拟器重跑) 2081  -39     96      88 exact, 12 diff1       -3,738,909  6.3946e-07
+  注*：Stage70 重跑相对 PC-feat6-PC-epilogue 为 80 exact + 20 diff1 + 0 >1 LSB；
+       相对 PC 基线（feat_se_global）为 88 exact + 12 diff1 + 0 >1 LSB。
+       重跑的 100 唯一行与离线 G-stream epilogue 100/100 逐值相等。
+  Stage70 原基线（feat_se_global + G-stream epilogue，未改流舍入）：
+       hidden49=2079，相对 PC 基线 81 exact / 19 diff1 / 0 >1 LSB
+       （Task B 另立；19 行中 18 行是 acc>=0 的正支极性 artifact）。
+
+6.1 Stage70 六核 G 全量重跑（feat_se_6core，未修改 G 流）
+  - 6 核 x 12 slice 全部完成；108 次写 / 100 唯一行；缺行=[], 越界=[]。
+  - 与 PC(feat_se_6core)+PC epilogue 比较：80 exact / 20 diff1 / 0 >1 LSB。
+    20 个 diff1 行 = 18 个 acc>=0（Task B 正支舍入极性）+ row7,row25 (acc<0)。
+  - 与 PC 全局基线（feat_se_global）比较：88 exact / 12 diff1 / 0 >1。
+  - hidden49=2080（feat6, stream epilogue）；acc49(feat6)=4,261,109。
+  - op29：sim(feat6, stream) acc29=-3,735,433, score=6.480172e-07；
+          离线等价（feat6,+0x400 全T，未改模拟器）acc29=-3,738,909, score=6.394628e-07。
+  - 结论：feat_se 的 <=2 LSB 修正 + G 舍入口径的 1 LSB 修正都无法把
+    score 从 ~6.4e-7 推到 0.999817。score 大差异不在本任务闭合的
+    “六核 pre-SE 分片/公式”内；需转向真机 0x16030 内容（以及更上游
+    feat_pre / 输入管线 / 后段 head 与 x[100] writer）的同 execId 抓拍。
+
+================================================================================
+7. 证据等级与限制
+================================================================================
+D：sa_aed.bin 字节/权重（op18/19/20 padding 列全 0）、T3 报告与 JSON 地址、
+   A7R3A-G0 文档（sigmoid unit0-only）、A7R3A-AED-T4a 的 sigmoid_gate_q19
+   6000 点零差异记录、相机原文报告。
+C+：本轮六核闭式数值前向（backbone_work/run_sixcore_preSE.py）、
+    六核真实 PE 流复核（capture_se_snapshots.py + validate_sixcore_se_pe.py）、
+    Stage70 六核 G 重跑（run_hidden100_feat6.py）、op20/op29 传播。
+U：0x16030 逐元素内容（真机）；真机 feat_pre 是否等于 PC feat_pre；
+   上游 N0–N5/输入管线；DMA 物理落点/时序；硅上六核执行/切表/门铃。
+不改变门禁：NATIVE_TRAINING_BLOCKED_U / INCOMPLETE_U；未训练、无最终包。
+本轮未连接相机、未加载/挂载固件、未写 Flash、未做任何实测探针。
+
+================================================================================
+8. 产物与哈希（历史文件保留，不覆盖）
+================================================================================
+本轮新脚本（backbone_work/）：
+  run_sixcore_preSE.py              六核闭式数值前向 + 分阶段/通道差异
+  capture_se_snapshots.py           抓取 stage12/13/14 入口快照
+  validate_sixcore_se_pe.py         真实 E/F/D PE 流逐核复核
+  run_hidden100_feat6.py            feat_se_6core 喂入 Stage70 六核 G + op29
+新数据（backbone_work/）：
+  sync_feat_pre.npy
+  sync_feat_se_global_recheck.npy
+  sync_feat_se_6core.npy
+  sync_feat_se_6core_pcscale.npy
+  sync_gap150_pc.npy / sync_gap150_6core.npy
+  sync_hidden15_pc.npy / sync_hidden15_6core.npy
+  sync_logits150_pc.npy / sync_logits150_6core.npy
+  sync_scale150_pc.npy / sync_scale150_6core.npy
+  sync_hidden100_pc.npy
+  sync_hidden100_6core_pc_epilogue.npy
+  sync_hidden100_6core_stream_epilogue.npy
+  sync_hidden100_feat6_sim.npy
+  sixcore_preSE_result.json
+  sixcore_preSE_pe_validation.json
+  hidden100_feat6core_result.json
+  se_snapshots.pkl
+本轮主报告：
+  E:\Agent\A7R3A-sixcore-preSE-20261228.txt（本文件）
+  E:\Agent\A7R3A-sixcore-preSE-20261228.json（合并关键结果）
+
+旧文件 SHA256（未修改，用于回退/复核）：
+  sa_aed_pc_proto.py                  C40BFA4758F5C3FC785085EF268EA3E73E37C675013D99C4BBF1DC4CC4772896
+  A7R3A-hidden100-golden-20261228.txt 6A4EC989FF9348D7430E96A39806CA782DCBDD2F4C4C93E9A9DB4CD35A285587
+  A7R3A-hidden100-golden-20261228.json 8751770358031B9D977C78C0D722956DB9F66ED92A27403664E242A01966B017
+  backbone_work/sync_featSE.npy       052C7853D1F49D424B8DF60EB71976FC5A8553B27CAD9BB0ED7AC72D41099C69
+  backbone_work/sync_hidden_pc.npy    0F49D8FE09F1019854D3C70C61F62E48BB81665F5254964C7AE82DBAEC7415F9
+  A7R3A-进度对齐清单-20261228-2315.txt 1955E9ECCF18B2789BEC5E0326C3981F8E4A25598F7E8329BA7D783231C1B517
+
+================================================================================
+9. 一句话
+================================================================================
+Stage71 Task A 给出结论 B：六核 pre-SE 的 GAP/FC1/FC2/分片/通道顺序与 PC 全局
+逐值相等；首个差异在 N6 SE 标量 sigmoid/scale（PC 的简化 exp+np.rint 与硬件
+逐位 float32+截断 ftoi 相差 1~2 LSB，77/150 通道），修正后全局与六核 1350/1350
+完全一致，真实 18 次 E/F/D PE 流复核也逐值一致；传入 op20/op29 后 score 仍在
+~6.4e-7，远未到真机 0.999817，故大差异不在此段，需同 execId 抓拍 0x16030 与上游。
+================================================================================

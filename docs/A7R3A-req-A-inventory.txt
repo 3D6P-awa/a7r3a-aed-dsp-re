@@ -1,0 +1,245 @@
+A7R3A 动物眼 AED 系统梳理：A 资料盘点
+日期：2026-12-28；只读 PC；未连相机、未加载、未写 Flash、未训练、未跑上机脚本。
+范围：E:\Agent 下与 AED/动物眼/人眼/SA-DSP/固件解包/上机日志有关的资料。
+口径：只列与本任务相关的；pip-*、临时缓存、无关菜单/声音/维修实验不逐项列。
+证据等级：已知/已证实=有文件行号或地址/字节；推测=结构支持未闭合；未知=没有证据；被推翻=旧结论与新证据冲突。
+
+【摘要（20 行内）】
+1) 已知：sa_aed.bin 为 1 primary+8 nested（N0..N7）单容器、N0..N7 共 95 张量；N6 是动物眼末端网（5×1×1 60→12、5×5×5 12→30、SE、G 1350→100、7 FC/12 输出），1×1 在输入侧。
+2) 已知：N5 有 48→42 与 48→18 两支，42+18=60；“N5 无 60 输出”已被推翻；N6 输入宽度/通道与它相容。
+3) 已知：N5→N6 的 0x16000 交接有 R3 布局复核与 DMA H1 强静态证据；0x16054/5A 绝对首写、物理路由仍 U。
+4) 已知：上游是 PRC/Face 缩图候选（640×426/320×213/160×106 等），AedDriver 从五级描述选三层；实际像素格式、归一化、SA-local 桥未闭。
+5) 已知：动物眼走 CP 的 Minna/AedDrv；人眼/人脸走 IDT/ETD 通道；两者并存，分支/共享逻辑未知。
+6) 已知：N6 经 ResultStore<AedResult,10,3>，条目 0x54B；+0x04 是 float 分数（Q16），另有 3 个 PositionBase/6 float 坐标；逐 FC 头映射未闭。
+7) 已知：基线、合并清零、P2、fc29 探针均有实测日志；N0–N5,N7 合并清零后动物眼框失效，恢复原版后恢复。
+8) 未知：N0..N7 的运行顺序、调用者、条件；av-cam 无指令级引用，sa_aed 容器内无跨 overlay 调用。
+9) 未知：N0..N4/N7 的精确算子/输入输出空间、首层读图地址、ROI→N0..N7 裁剪/缩放/归一化链。
+10) 未知：N6 7 头到 AedResult 的逐项映射、fc24/26/31/33/35 语义、3 个 PositionBase 的左右眼/鼻标签。
+11) 未知：后处理阈值数值、平滑/稳定器算法、显式 NMS、AF 采纳/LC 最终分支、人眼路径与 sa_aed 共享关系。
+12) 卡点：①N0..N7 外部装载者/顺序；②CP/PRC→SA-local 输入桥；③FC→AedResult/坐标映射；④人眼/动物共享与模式分支。
+13) A1 按报告/脚本/固件/日志列项；A2 覆盖 B1–B10；A3 列模块与已分析层级；冲突以原始字节/复核报告优先并单列。
+
+====================================================================
+A1 资料盘点（每项一行：日期｜路径｜主题）
+====================================================================
+A1.1 顶层核心报告/笔记
+2026-12-28｜E:\Agent\A7R3A-DMA-direction-20261228.txt｜N6 序言 DMA H1 强静态证据、T2/T3/T4 附属核查；当前基线
+2026-12-28｜E:\Agent\R3-layout-verification-20261228.txt｜R3 42+18/HWC→0x16000 复核摘要（H0 旧措辞需按 H1 更新）
+2026-12-28｜E:\Agent\R3-layout-verification-details-20261228.txt｜R3 复核完整证据、M7 st.h、PE 初态缺口、48ch 未知
+2026-12-28｜E:\Agent\A7R3A-zero-control-merged-report-20261228.txt｜N0–N5,N7 合并清零上机：动物眼框失效，原版恢复
+2026-12-28｜E:\Agent\A7R3A-zero-control-baseline-report-20261228.txt｜原版 P1–P3 基线、眼框稳定有、Q 仅停车读数
+2026-12-28｜E:\Agent\A7R3A-zero-control-thresholds-lock-20261228.json｜基线阈值锁、原版 MD5、日志哈希
+2026-12-28｜E:\Agent\A7R3A-zero-control-preregistration-v3-20261228.txt｜上机预注册 v3（P/Q 位置、判定规则）
+2026-12-28｜E:\Agent\A7R3A-zero-control-preregistration-v3-patch-20261228.txt｜v3 补丁（坐标/分数/旧值剔除口径）
+2026-12-28｜E:\Agent\A7R3A-zero-control-preregistration-20261228.txt｜清零方案 v1；注意 nested5→0→… 是实验顺序非运行顺序
+2026-12-28｜E:\Agent\A7R3A-zero-control-preregistration-v2-20261228.txt｜清零方案 v2/旧版候选
+2026-12-28｜E:\Agent\A7R3A-zero-control-preparation-20261228.txt｜清零依据、旧资料排查、禁止上机说明
+2026-12-28｜E:\Agent\A7R3A-zero-all-except-N6-report-20261228.txt｜除 N6 外全部清零报告（与 merged report 同主题）
+2026-12-28｜E:\Agent\A7R3A-N5-experiment-record-20261228.txt｜N5 实验记录/缺口（注意旧 H0 说法）
+2026-12-28｜E:\Agent\A7R3A-P2-实测结果与判定-20261228.txt｜P2 实测 +0x04=0.433212、count=3、20 快照
+2026-12-28｜E:\Agent\A7R3A-PC-followup-20261228.txt｜PC 后续：G +0x400、Q16、B/A/D 未闭、精度探针
+2026-12-28｜E:\Agent\A7R3A-AED-G修正与DBA舍入审计-20261228.txt｜相机 P0/P1/P2 定 G +0x400、Q16；旧 -0x400 被推翻
+2026-12-28｜E:\Agent\A7R3A-AED-fc29常数探针-实测最终报告-20261227.txt｜record21→+0x04 分数实测、Q16、探针状态
+2026-12-28｜E:\Agent\A7R3A-P2-postrun-analysis-20261228.txt｜P2 后验：旧预注册 Q15 失败、Q16 修正
+2026-12-28｜E:\Agent\A7R3A-probe-precision-20261228.txt｜单通道 PC 精度/输入台阶分析
+2026-12-28｜E:\Agent\A7R3A-AED-旧权重测试-AF模式切换审计-20261227.txt｜旧权重/上机模式记录与实际切换审计；动物↔人眼切换
+2026-12-28｜E:\Agent\A7R3A-AED-历史权重改动与实测现象汇总-20261227.txt｜重量改动、候选与人工眼/动物眼观察
+2026-12-28｜E:\Agent\A7R3A-AED-探针权重反推输入-评估-20261227.txt｜AedResult 结构、ResultStore、阈值/转换、探针可行性评估
+2026-12-28｜E:\Agent\A7R3A-AED-第一步-完整链路与fc29探针-20261227.txt｜整链 PC 参考：B/A/SE/D/G/FC 与常数探针
+2026-12-28｜E:\Agent\A7R3A-AED-T4a-数值参考-20261227.md｜T4a 数值参考（旧 G/Q15 结论已由后续相机否定）
+2026-12-28｜E:\Agent\A7R3A-AED-codebook-switch-T3-验证结果-20261227.txt｜codebook 切换 T3 验证
+2026-12-28｜E:\Agent\A7R3A-stage10-15-timeline-20261227.txt｜stage10–15 时间表/记录
+2026-12-28｜E:\Agent\A7R3A-G0-readgroups-and-posthelper-20261227.txt｜G0 readgroups/后置 helper 证据
+2026-12-28｜E:\Agent\A7R3A-AED-结构假设验证-形状表与指针参数-20261227.txt｜N6 逐层形状、record0–37、B/A/SE/G/FC、DMA
+2026-12-28｜E:\Agent\A7R3A-AED-所有记录与问题-20261227.txt｜N6 记录/FC 头、输入/UYVY、未闭合问题清单（部分旧 H0）
+2026-12-28｜E:\Agent\A7R3A-AED-上游ROI定位-20261227.md｜SearchRegionResolver/RegionProvider/AedDriver/IDT ROI 链
+2026-12-28｜E:\Agent\A7R3A-AED-总基线重置-v1-20261227.md｜总基线（R3 身份、N6 结构、输入缺口、暂停状态）
+2026-12-28｜E:\Agent\A7R3A-新会话检索核对-20261228.txt｜新会话入口/文件核对
+2026-12-28｜E:\Agent\A7R3A-AED-backbone-CP1-CP2-20261228.txt｜CP1/CP2 全基线；含 nested 调用者未知、DMA/表
+2026-12-28｜E:\Agent\A7R3A-AED-CP2-supplement-20261228.txt｜CP2 补充：N5 命令12、N5 42/18、DMA H0 旧说
+2026-12-28｜E:\Agent\A7R3A-AED-CP2-PAUSED-20261228.txt｜CP2 暂停项/门禁
+2026-12-28｜E:\Agent\A7R3A-AED-暂停项封存与恢复-20261227.md｜暂停项与恢复边界
+2026-12-27｜E:\Agent\A7R3A-Q05-最小静态判定-20261227.md｜Q05 当前证据缺口，DMA 未决（旧）
+2026-12-27｜E:\Agent\A7R3A-Q05产出独立评审-给外部AI-20261227.txt｜Q05 外部评审
+2026-12-27｜E:\Agent\A7R3A-鸟眼AED-问题收集与核对表-回填-20261227.txt｜Q01–Q18 问题/回答汇总
+2026-12-27｜E:\Agent\A7R3A-待回答问题表-回答-20261227.txt｜A01–Q06 回答；ROI 无类别过滤
+2026-12-27｜E:\Agent\A7R3A-A7R4-A9II-A9-鸟类支持与哈希核对-20261227.txt｜四机 AED/跟踪模块哈希；sa_dfdet 纠错；无独立 Bird 模式
+2026-12-28｜E:\Agent\A7R3A-AED-上游ROI定位-20261227.md｜同上（ROI 控制层）
+2026-12-28｜E:\Agent\DeepSeek新会话交接-A7R3A-AED-20261228.txt｜最新交接：P2/Q16、R3 红旗、下一步
+2026-12-28｜E:\Agent\DeepSeek新会话任务书-A7R3A原厂AED替换-阶段25..69-*.md｜阶段任务书 40+ 份（历史范围/证据边界）
+2026-12-28｜E:\Agent\DeepSeek新会话交接-A7R3A原厂模型替换-阶段20..31-*.md｜早期阶段交接（模型替换/SA 语义）
+2026-12-28｜E:\Agent\Astra-DeepSeek-阶段5..11-*.md｜早期机内识鸟/人鸟双模型/动物眼复核系列
+2026-12-28｜E:\Agent\HANDOFF-A7R3A-20261228.txt｜交接包说明、当前状态/红线
+2026-12-28｜E:\Agent\A7R3A-handoff-20261228\HANDOFF-A7R3A-20261228.txt｜同上副本
+2026-12-28｜E:\Agent\A7R3A-AED-总基线重置-v1-20261227.md｜总基线副本
+2026-12-28｜E:\Agent\a7r3a-research\af-next\原厂识别与取景复核-1214.md｜动物/人眼通道字符串、Face 缩图、L1/L2、原生模块
+2026-12-28｜E:\Agent\a7r3a-research\af-next\取景与动物识别-到LC的证据-1214.md｜5 级缩图、3 描述、ROI/LC、动物数据
+2026-12-28｜E:\Agent\a7r3a-research\af-next\Staple同机证据与实拍顺序-1214.md｜STAPLE 72B 结果/事件 4/动物计算器
+2026-12-28｜E:\Agent\a7r3a-research\af-next\待机人脸检测与鸟身识别时机-1214.md｜待机 Face/动物路径、选点/识别分开
+2026-12-28｜E:\Agent\a7r3a-research\af-next\非触控选点-同帧取景与LC到ZPD-1214.md｜LC/选区/跟踪同帧关系
+2026-12-28｜E:\Agent\A7R3A-AED-fc29常数探针-上机前核对-20261227.txt｜cp_obs29 读取模块/字段核对
+2026-12-28｜E:\Agent\A7R3A-AED-record29-G舍入-Q15-P2预注册-20261227.txt｜Q15 预注册（后由 Q16 推翻）
+2026-12-28｜E:\Agent\A7R3A-AED-G修正与DBA舍入审计-20261228.txt｜见上
+
+A1.2 脚本/分析与工作目录
+2026-12-28｜E:\Agent\backbone_work\｜250 文件/125 py；本轮及历次静态分析脚本；新脚本在其中
+2026-12-28｜E:\Agent\backbone_work\dump_n6_prologue_raw.py｜N6 序言/helper 原始 16 位字与反汇编
+2026-12-28｜E:\Agent\backbone_work\dump_helper_callsites.py｜helper 0x538015bc 调用点（D1–D4、5×6 循环）与 5×5 上下文
+2026-12-28｜E:\Agent\backbone_work\dump_helper_loop_context.py｜5 个 5×5 分支前的 c520/bfe0/baa0/b560/b020 装载上下文
+2026-12-28｜E:\Agent\backbone_work\dump_record18_19_builder.py｜record18/19 的 16B 队列记录 builder
+2026-12-28｜E:\Agent\backbone_work\probe_n6_streamB_loads.py｜N6 stream B 的 32-bit load/st.h 站点
+2026-12-28｜E:\Agent\backbone_work\inspect_startup_zma0.py / dump_startup_cfg.py｜startup zma0 的 DMA 方向 H0 例
+2026-12-28｜E:\Agent\backbone_work\probe_n5_16000_refs.py / probe_n5_input_ctx.py｜N5 0x16000、0x5000 候选、command12 断点
+2026-12-28｜E:\Agent\a7r3a_aed_ref.py｜PC 参考模型：B/A/SE/D/G/FC（正 q 已改 +0x400）
+2026-12-28｜E:\Agent\a7r3a_probe_sim.py｜单通道/整链 PC 模拟
+2026-12-28｜E:\Agent\a7r3a_probe_fc29.py｜fc29 探针预期/输出
+2026-12-27｜E:\Agent\a7r3a_probe_fullchain_check.py｜完整 B/A/GAP/SE/D/G/FC 与快速路径一致性
+2026-12-27｜E:\Agent\probe_t4a_reference_check.py｜T4a 参考/对拍旧分支
+2026-12-27｜E:\Agent\probe_codebook_switch_t3.py / probe_codebook_switch_units_t3.py｜codebook 切换/unit 验证
+2026-12-27｜E:\Agent\probe_t3_all_combos.py｜T3 codebook/unit 组合
+2026-12-27｜E:\Agent\gen_sa_aed_overlay_audit.py｜全 overlay 静态审计生成器
+2026-12-27｜E:\Agent\parse_cp_obs29.py / make_p2_probe.py / make_p3_probe.py / make_constant_probe_files.py｜上机探针准备/解析
+2026-12-28｜E:\Agent\a7r3a_fc29_g_round_check.py｜fc29/G 舍入检查
+2026-12-28｜E:\Agent\a7r3a_p2_postrun_analysis.py｜P2 后验/Q16
+2026-12-28｜E:\Agent\a7r3a-research\af-next\native-aed-20261225\｜81 文件；record/spec/weights/前向参考（历史训练线）
+2026-12-28｜E:\Agent\a7r3a-research\af-next\device-test-20261225\｜142 文件；上机脚本/日志（只读，不执行）
+2026-12-28｜E:\Agent\a7r3a-research\af-next\runtime-observation-20261226\｜158 文件；cp_obs/内核读日志（只读）
+2026-12-28｜E:\Agent\qwen-offline-20261228\｜32 文件；离线 Qwen 审计/progress/FINAL（部分结论被推翻）
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage*\｜67 个阶段目录，2026-12-14..12-27；逐阶段静态/实机分析
+2026-12-28｜E:\Agent\A7R3A-handoff-20261228\｜57 文件；交接包（报告、日志、截图、索引）
+2026-12-28｜E:\Agent\af-train-data\｜鸟眼/鸟体训练数据、候选/bird probes；本轮不训练、不修改
+2026-12-28｜E:\Agent\A7R3A-zero-control-20261228\｜14 文件；清零 payload/清单
+2026-12-28｜E:\Agent\A7R3A-zero-control-baseline-20261228\｜23 文件；原版基线日志
+2026-12-28｜E:\Agent\A7R3A-zero-control-merged-20261228\｜16 文件；合并清零日志
+2026-12-28｜E:\Agent\A7R3A-P2-实测-20261228\｜34 文件；P1/P2/原版探针日志
+2026-12-28｜E:\Agent\A7R3A-AED-fc29常数探针-上机实测-20261227\｜61 文件；fc29 上机日志
+2026-12-28｜E:\Agent\observer_pull.txt｜1.5MB 旧观察器拉取日志
+2026-12-28｜E:\Agent\stage19-test.log｜26B 旧测试日志
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage69\work-notes\｜dma69.json、input_source69.json、probe_dma69/input_source69；本轮主要旧证据
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage54\｜stream B/A、wrapper、输入转换、D/A/SE 证据
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage58\｜全 overlay、B 输入足迹、x/DMA 兼容性
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage55\｜stream A 参数、5×5 wrapper/方向约束
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage47\run-20261226\notes\｜B_result/C_result；ROI/28B/RegionProvider
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage60\｜2700B DMA、x 写回/记录布局（旧 H0）
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage65\｜main_full、stage14/15、D1–D4
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage66\｜LMEM/ld.w_init、消费者
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage67\｜x 写者/record20 数据流
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage68\｜F 退出/状态验证
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage69\｜尾段参考、SE、DMA 证据（H0 旧）
+
+A1.3 固件解包/模块目录
+2026-11-21｜E:\Agent\a7r3a-research\n15_extracted\｜A7R3A 主解包根；bin/codec/kmod/lib/sabin/sbin/scenario/share/tool/wlan
+2026-11-21｜E:\Agent\a7r3a-research\n15_extracted\sabin\｜85 文件；含 sa_aed 共 58 个 sa_*、22 spica_*、3 dcv_psf、drt_dic、star_kernel_param
+2026-11-21｜E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin｜1,080,708B；MD5 4c22de8c…；本任务主体
+2026-11-22｜E:\Agent\a7r3a-research\n3_extracted\av-cam.bin｜18,381,424B；CP AedDriver/ROI/ResultStore/IDT 字符串
+2026-11-22｜E:\Agent\a7r3a-research\n3_extracted\vmlinux.bin｜3,991,552B；非本轮 AED 主体
+2026-11-21｜E:\Agent\a7r3a-research\n2_extracted\、n6_extracted\｜另两次解包/参考；未作为本报告主证据
+2026-11-21｜E:\Agent\a7r3a-research\a7r4\out\firmware.tar_unpacked\...\sa_aed.bin｜0x0E 参考，1,075,588B
+2026-11-26｜E:\Agent\a7r3a-research\donors\unpacked\ILCE-9\...\sa_aed.bin｜0x0E 参考（A9）
+2026-11-26｜E:\Agent\a7r3a-research\donors\unpacked\ILCE-9M2\...\sa_aed.bin｜0x0E 参考（A9 II）
+2026-12-28｜D:\The sony agent\research\firmware\unpacked_a7r3\...\sa_aed.bin｜R3 参考，与 R3A 逐字节相同（旧任务已核对）
+2026-12-28｜E:\Agent\A7R3A-handoff-20261228\screenshots\｜R3 开发者截图、布局图
+2026-11-23..12-14｜E:\Agent\a7r3a-research\ref-a7m4\、ref-bionzx\、upstream\｜参考源码/文档/第三方证据；非本机固件
+2026-12-14｜E:\Agent\a7r3a-research\af-next\bird-body\｜独立鸟体/鸟眼原型与输入模拟；不属于原厂 AED
+2026-12-28｜E:\Agent\a7r3a-research\af-next\liveview-stage*\work-notes\*.json｜各阶段原始 findings/audit
+
+A1.4 上机日志/候选/阈值
+2026-12-28｜E:\Agent\A7R3A-zero-control-baseline-20261228\Q0/Q1/Q2/P1/P2/P3_arm.txt, *_observe.txt, console｜原版基线+停车读数
+2026-12-28｜E:\Agent\A7R3A-zero-control-merged-20261228\ZP/ZQ/R1_arm/observe/console｜合并清零 P/Q 失效、原版恢复
+2026-12-28｜E:\Agent\A7R3A-P2-实测-20261228\*_snapshots/*_parsed/*_hexlines/*_observe｜P1/P2/原版 Q16 探针
+2026-12-28｜E:\Agent\A7R3A-AED-fc29常数探针-上机实测-20261227\*_cycle/*_lines/*_observe｜fc29 探针与旧值
+2026-12-28｜E:\Agent\A7R3A-zero-control-thresholds-lock-20261228.json｜基线阈值锁 SHA 34d7708b…f9b95
+2026-12-28｜E:\Agent\A7R3A-handoff-20261228\logs\baseline\*.txt｜基线日志 23 个副本
+2026-12-28｜E:\Agent\A7R3A-handoff-20261228\logs\merged\*.txt｜合并日志 16 个副本
+2026-12-28｜E:\Agent\A7R3A-handoff-20261228\A7R3A-zero-control-*.json/txt｜基线/清零/预注册副本
+2026-12-28｜E:\Agent\A7R3A-zero-control-baseline-20261228\baseline_summary.json｜P 统计/哈希/阈值
+2026-12-28｜E:\Agent\A7R3A-zero-control-merged-20261228\ZP_observe.txt｜合并清零 P 点眼框循环/atime
+2026-12-28｜E:\Agent\A7R3A-zero-control-merged-20261228\ZQ_observe.txt｜合并清零 Q 点眼框循环/atime
+2026-12-28｜E:\Agent\A7R3A-zero-control-merged-20261228\R1_observe.txt｜恢复原版 P 点稳定落眼
+
+====================================================================
+A2 B1–B10 旧资料覆盖、矛盾与推翻
+====================================================================
+覆盖状态（D=有直接字节/指令/已核；C+=强静态/结构；U=未知；P=部分）：
+B1 输入：P｜上游 PRC/Face 缩图、ROI、IDT 描述已有着落；SA-local 桥/格式/归一化未闭
+  依据：上游ROI定位 L8–15/L63–96；取景与动物识别 L7/L13–17/L23；总基线 L76–90；DMA方向 L7–15
+B2 N0–N7：P｜95 张量/逐层形状、N5/N6/N7角色有证据；N0–N4算子/空间/连接多 U
+  依据：qwen progress_03 L46–157；结构假设 L9–15/L113–124；R3复核 L23–28/L53–55
+B3 调度：U｜容器内只有嵌套表，无跨 overlay 调用；av-cam 无指令级引用
+  依据：progress_02_scheduler L26–30/L52–53；backbone_notes L367–380
+B4 输出：P｜N6 7 FC头/12输出；N7 648→1/2；AedResult store；逐头映射 U
+  依据：结构假设 L117–124；所有记录 L81–87；探针权重 L193–216
+B5 交接：P｜AedResult 0x54/ResultStore/+0x04 score/3 PositionBase；通知事件/坐标系 P/U
+  依据：探针权重 L68–88/L117–149；fc29最终报告 L20–26
+B6 后处理：P｜ResultCalculator/阈值/候选选择/AedStabilizer/STAPLE；数值与平滑 U
+  依据：探针权重 L229–251；Staple同机证据 L22
+B7 显示/AF：P｜AedDisplayEyeCalculator/getAnimalEyeParam/AnimalDataObserver/LC；AF采纳 U
+  依据：原厂识别 L15/L32；取景与动物识别 L33–38；阶段11 L19–20
+B8 动物/人眼/共用：P｜动物 Minna/AedDrv vs 人眼 IDT/ETD 字符串分道；N0–N7逐阶段归属 U
+  依据：progress_02 L26–30/L95–99；原厂识别 L11–16；旧权重AF审计 L24–38
+B9 其他模型/参数：P｜sa_staple 跟踪、av-cam CP表/ROI/阈值；其他跟踪模块关系 U
+  依据：progress_02 L19–25；Staple同机证据 L22；A7R4哈希 L94–135
+B10 猫狗阈值/类别：U（未找到）｜无类别头/无 species 字段；ROI尺寸按状态；得分阈值非物种特异
+  依据：待回答Q06 L99–125；所有记录 L81–87；结构假设 L113–124
+
+互相矛盾/被推翻/必须降级：
+1) “N5 描述符层无 60 输出支持”被推翻：42+18=60；42=6×7、18=6×3；0x16054/5A
+   是通道42/45起点候选。旧 qwen progress_03 L107–108/L173–174；新 R3复核 L23–28/L53–55。
+2) “N6 五张 1×1[12,64] 是末层”被推翻：它们是 N6 输入侧 B 前端；后接 5×5/SE/G/FC。
+   旧 qwen progress_03 L20/L115；新 R3复核 L55；结构假设 L113–124。
+3) “DMA H0（word0源→word1目标）并只留最后一条”被推翻/改为强静态 H1：
+   word1 的 0xc0016000 是源，word0 的 0x5000.. 是五个单元目标。旧 Stage54 L111–117/
+   124–129、旧总基线 L80、旧 stage69 L32/L65–90；新 DMA方向报告 L7–15/96–130。
+   注意：H1 是强静态，不是硅上已证实；物理路由/覆盖语义仍 U。
+4) “G 负 q 分支 -0x400、AedResult+0x04 Q15”被相机 P0/P1/P2 推翻：新为 +0x400、Q16；
+   旧 T4a/预注册 L115/L173–180 仅留作历史。依据 G修正 L8–24/L141–142。
+5) “AedResult 首字 +0x00 是分数”被推翻：+0x04 才是 float score；+0x00 语义未闭合。
+   旧 AedResult 测试用语见探针权重 L90–113；新结构见 L117–149。
+6) “nested5→nested0→…… 是运行顺序”是误读：这是 zero-control 预注册的**实验顺序**
+   （prereg v1 L20–25）；运行期顺序/条件 U（progress_02 L92–94）。
+7) “sa_dfdet 是人脸检测模块”被推翻：它是传感器坏点/缺陷像素工具，不是人脸模型。
+   依据 A7R4哈希 L128–131。
+8) “FeatureMonObjForAnimal/STAPLE 是动物身体检测器”未证实：它们是目标监控/跟踪
+   支路，不能等同于语义动物主体检测器（上游ROI L98–104；Staple证据 L22）。
+9) “N5 0x16054/5A 是独立已证实首写”仍是条件结论：需要进入 b64 前 ptr0/R0 初态；
+   目前只条件一致（R3复核 L33–40/L59–60）。N5 48ch 输入来源仍 U（同文件 L50）。
+10) “AedResult 三个点就是三对眼点”需降级：是 3 个 PositionBase（6 float），标签映射
+    （左右眼/鼻/其他）未证；显示计算/坐标缩放只到 C+U（探针权重 L126–149/L236–251）。
+11) “0x5000 在 SA-DSP 内无写者”按 H1 需改写：P1 目标 word0=0x5000，源=0x16000；
+    但这只是描述符层，物理空间/路由仍 U。旧 Stage69/Q05 结论不再引用为“无写者”绝对句。
+
+====================================================================
+A3 固件模块清单与已分析程度
+====================================================================
+计数（D）：n15_extracted/sabin 共 85 文件：
+  - 58 个 sa_*.bin（其中 4 个 sa_zima_startup_*）；22 个 spica_*；3 个 dcv_psf_*；
+    drt_dic.bin；star_kernel_param.bin。
+  - av-cam.bin 在 n3_extracted（18,381,424B）。n15/n3/n2/n6 的解包根存在。
+核心模块：
+- sa_aed.bin（1,080,708B，0x0C）：已深读；1 primary+8 nested，95 张量；N6 完整到
+  B/A/SE/G/FC 的 7 头/12 输出结构；N5/N7 结构已有；N0–N4 仅形状/候选。
+- av-cam.bin（18.38MB，n3，SHA 775d8dac…）：已读 CP 的 AedDriver/AedDrv/SequenceMonAnimal/
+  SearchRegionResolver/RegionProvider/ResultCalculator/AedStabilizer/ResultStore/
+  AedDisplayEyeCalculator/AnimalDataObserver/IDT/ETD 字符串与部分函数；未全量反汇编。
+- sa_staple.bin（86,788B）：跟踪支路；STAPLE 72B 结果、事件4、动物计算器消费有证据；
+  未逐层证明它是眼框必需还是 ROI/跟踪辅助。
+- sa_drt.bin（113,284B）、sa_udrt.bin（114,564B）、sa_bayes_tracker.bin（71,044B）、
+  sa_bayes_tracker_edge.bin（98,180B）、sa_smod.bin（80,516B）、sa_seg.bin（53,252B）：
+  四机哈希一致/传统跟踪/分割候选；与 AED 眼检测的参与关系 U。
+- sa_dfdet.bin（156,292B）：坏点/缺陷像素工具，非人脸模型（A7R4哈希 L126–131）。
+- sa_zima_startup_minna0/minna1/zma0/zma1（各3,204B）：Minna/ZMA 启动/装载类；
+  zma0 的 24B DMA 表已用作本轮方向 H0 对照；不当作眼模型。
+- sa_lfnr_minna0/1/zma0、sa_apollo/sa_cecil/sa_sftfcs/sa_star/sa_tbox 等：
+  音频/图像/滤波器/启动/菜单类候选；未在 AED 眼路径定位，不能列为眼模型。
+- 4 个 sa_zima_startup_*、22 spica_*、3 dcv_psf、drt_dic、star_kernel_param：
+  主要是启动、图像/镜头/传感器参数；未作为 AED 主体分析。
+- 人眼/人脸：未找到独立 `sa_edt`/`sa_idt`/`sa_face` 文件；av-cam 内有
+  `idt_edt_start/get_result`、`EyeDetection` 字符串；具体 SA 模块未定位。
+- 参考 0x0E sa_aed（R4/A9/A9II，1,075,588B）：与 R3A 0x0C 不同，但没有独立 Bird
+  类别；共享大段代码/模块，N6 模板数不同（R3A 113 vs 参考 111）；不能当鸟专网。
+
+资料边界：
+- “已分析”只指本报告引用过的文件/函数/形状；未全量审计 85 个模块、av-cam 全部
+  Thumb 代码、sa_aed N0–N4/N7 全部算子、人类 IDT/ETD 模型。未知项见摘要和 B 报告。
+- 本轮只读；无任何新上机、加载、Flash、训练、替换包、上机脚本。
+====================================================================

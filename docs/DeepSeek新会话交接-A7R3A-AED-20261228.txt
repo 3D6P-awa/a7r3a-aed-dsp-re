@@ -1,0 +1,435 @@
+DeepSeek 新会话交接：A7R3A 原厂 AED 替换项目
+====================================================================
+日期：2026-12-28
+工作目录：E:\Agent
+交接目的：上下文过长，开新会话继续。先读本文件，不要重复已完成的
+          上机实验；未经用户明确同意，不连接相机、不上机、不写 Flash。
+
+====================================================================
+零、最短接续
+====================================================================
+1. 当前结论：
+   - P1 → P2 → 原版 三轮已上机完成；相机已恢复原版 MD5，无 sa_aed 挂载、
+     无 cp_obs29。P2 分数 0.4332122802734375，支持 G 正 q 分支 +0x400；
+     FC29 输出栅格实测为 Q16（1/65536），不是此前预注册假设的 Q15。
+   - 此前“注入后重启”已定位为主机在关闭服务终端后、相机仍以 service
+     mode 连接时提前重新认证触发；不是画面、P1 权重或模块本身。规则：
+     必须等用户拔线、切 AF 模式并插回后再让主机重连。
+   - D/B/A 当前仍是 C+（主机模型）证据，未修改；训练门禁保持阻断。
+   - R3 新资料（用户 2026-12-28 提供）把 sa_aed.bin 的结构/算子表基本
+     对齐到本机 A7R3A；T4c 收窄到 S6→S7，但未闭合。新发现一个红旗：
+     本机 S7 中没有 32 位 0x0000A3D7，当前 g_row 的负 q 分支公式很可能
+     不可信（正 q 已实测，不受影响）。
+2. 新会话先读：
+   - E:\Agent\A7R3资料总结与对A7R3A-AED影响-20261228.txt
+   - E:\Agent\A7R3A-PC-followup-20261228.txt
+   - E:\Agent\A7R3A-P2-实测结果与判定-20261228.txt
+   - E:\Agent\A7R3A-AED-G修正与DBA舍入审计-20261228.txt
+   - E:\Agent\A7R3A-P3-preregistration-20261228.json
+3. 下一步优先是“离线对齐资料”，不是马上再上机：
+   (a) 向用户获取/确认 R3 的 sa_aed_weights 清单与导出脚本；
+   (b) 用 R3 资料关闭 S6→S7 的交错/DMA 方向；
+   (c) 重新推导 G 负 q 分支；
+   (d) 再把 ROI/金字塔纳入训练与采样。
+   未经用户明确要求，不执行 P3。
+
+====================================================================
+一、项目/设备状态（截至 2026-12-28 收尾）
+====================================================================
+目标机：Sony ILCE-7RM3A（R3A），FW 1.00，构建 37161_01.2021032401。
+参考机：ILCE-7RM3（R3），FW v3.10（用户/其他开发者资料来源）。
+
+相机最终状态（2026-12-28 上机结束时已实测核对）：
+  - /usr/sabin/sa_aed.bin 为原版：
+      1,080,708 B
+      MD5    4c22de8c53b0a77f63e843bd7675f401
+      SHA-256 a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d
+  - 无 sa_aed 挂载，无 cp_obs29 模块残留。
+  - 相机当时处于 service mode（主机只读检查进入）。用户之后可能已断开/重启；
+    新会话先只读确认，不要假设始终在线。
+  - 所有候选只走 RAM-only（tmpfs + bind mount）；严禁写 Flash，禁止
+    /dev/nvflash*、/dev/mmc*、/dev/mem、/dev/kmem 与持久改 /usr。
+
+服务终端工具/注意：
+  - Python：E:\Agent\af-train-env\Scripts\python.exe
+  - r3a_inject：
+    E:\Agent\a7r3a-research\menu-migration\vendor\src-v1.32\
+      A7R3A-expanded-menu-1.32\host\r3a_inject.py
+    调它前必须设置：
+      PYTHONPATH=E:\Agent\a7r3a-research\menu-migration\vendor\
+        src-v1.32\A7R3A-expanded-menu-1.32\.toolchain
+  - 上机脚本目录：
+    E:\Agent\a7r3a-research\af-next\device-test-20261225\
+      arm_payload_obs29.py
+      arm_original_obs29.py
+      observe_obs29.py
+      control_module_only.py
+      terminal_off.py
+
+关键操作规则（此前重启事件换来的教训）：
+  - arm_* 脚本会 insmod cp_obs29、关闭服务终端并打印 ARMED_UNPLUG_NOW。
+  - 此脚本结束后，主机不得直接再次调用 r3a_inject/observe，直到用户已经
+    实际拔 USB、完成 AF 切换、半按、并插回。否则可能在相机仍为 service
+    mode 时重连认证并触发重启（此前模块-only控制两次都是这样重启的）。
+  - 正确流程是：挂载/核对 MD5并设 atime → insmod → 关终端 → 用户立刻拔线
+    → 用户切“人脸/人眼 AF→确认→动物眼部 AF→确认”→半按约30秒→插回
+    → 用户回复“已插回”→主机才运行 observe_obs29.py。
+  - 相机 service mode 下正常连接/只读检查不会触发此问题；危险点是关闭
+    终端后、未拔插就提前重连。
+
+====================================================================
+二、已完成的上机：P1 → P2 → 原版
+====================================================================
+执行目录：
+  E:\Agent\A7R3A-P2-实测-20261228\
+
+文件：
+  P1_rec20zero_rec21ramp.bin         MD5 199227daae63d18b403e2158196ee37f
+  P2_rec20zero_rec21revramp.bin      MD5 2a23af27e5693d3070a9aed9cb1d23bf
+  原版先不改，最后恢复。
+
+有效轮（20 快照 × 3 个 AedResult = 60 条/版）：
+  P1（run2）：
+      60/60 条 +0x04 = 0.652587890625 = 42768/65536；float bits 0x3f271000
+      count=3；atime 更新到 1970-01-01 00:02；uptime 190.69→191.12 s
+      （KERN_DEBUG 版 cp_obs29，MD5 e6486187a82fab0d57b6ae85f68984ec）
+  P2（run1）：
+      60/60 条 +0x04 = 0.4332122802734375 = 28391/65536；float bits 0x3eddce00
+      count=3；atime 更新到 1970-01-01 00:04；uptime 288.92→289.38 s
+  原版（run1）：
+      无挂载；原版 MD5；20 快照×3；count=3；uptime 424.50→425.01 s
+      60 条中：44 条 0；1/65536:7 条；2/65536:5 条；3/65536:1 条；
+      4/65536:3 条。这是原版权重的场景相关小变化，同时证明 Q16 栅格。
+  P1/P2 的 20 快照全部同分，无跳变；三版 uptime 连续，无重启。
+
+原始数据（均在 E:\Agent\A7R3A-P2-实测-20261228\）：
+  P2_snapshots_run1.bin      20×0x100 B = 5120 B（count 4B + 3×0x54B）
+  P2_lines_run1.txt          dmesg 原始行（Base64）
+  P2_parsed_run1.json        解析后的 20×3 AedResult
+  P2_hexlines_run1.txt       每快照 3×0x54B 十六进制
+  P2_observe_run1.txt        原始 atime/MD5/count/卸载日志
+  P2_atime_record.txt        关键行摘录
+  P2_run_manifest_20261228.json  各文件 SHA/MD5
+  P1_snapshots_run2.bin / P1_lines_run2.txt / P1_parsed_run2.json /
+  P1_hexlines_run2.txt / P1_observe_run2.txt
+  original_snapshots_run1.bin / original_lines_run1.txt /
+  original_parsed_run1.json / original_hexlines_run1.txt /
+  original_observe_run1.txt
+  scene_photos\scene_bing_birds_20261228.png
+      SHA-256 3357a3c07b8ae4057d422184d64c7ac4ab1ee9ab56d01efe7066679e0c977531
+      （用户提供/确认的固定画面；P1/P2 常数探针不依赖画面内容。）
+
+====================================================================
+三、P2 预注册与 Q16 量化更正（关键）
+====================================================================
+上机前预注册：
+  E:\Agent\A7R3A-fc29-P2-preregistration-20261227.json
+  status=PREREGISTERED_BEFORE_P2_CAMERA_RUN, camera_touched=false
+  两个字面预期（当时误用 Q15）：
+    +0x400 → 0.4332275390625
+    -0x400 → 0.46197509765625
+  规则：命中对应值则支持对应公式；“其他”则原样报告并查加载、record29行序、
+        bias30、分数输出量化。
+
+实测 P2 = 0.4332122802734375，不等于上述两个值，因此严格字面应记为
+“其他”，不能写成事后修改预注册的“命中”。按“其他”分支调查发现：
+  - 实际输出栅格是 Q16 (1/65536)，不是 Q15 (1/32768)；
+  - 原预注册的 0.4332275390625 是 Q15 舍入值，比实测高 1 个 Q16 档
+    （0.4332275390625 = 28392/65536；实测 28391/65536）；
+  - 原 -0x400 公式的 Q16 值是 30276/65536 = 0.46197509765625，
+    与实测相差 1885 个 Q16 档，排除。
+
+按“G +0x400 + FC29 输出 Q16”重算，三点全中：
+  P0（历史实测）：s=1556709；Q16=65364/65536=0.99737548828125
+  P1（本轮）：    s=165257；Q16=42768/65536=0.652587890625
+  P2（本轮）：    s=-70448；Q16=28391/65536=0.4332122802734375
+  P2（原 -0x400）：s=-39957；Q16=30276/65536=0.46197509765625
+
+确认：
+  - G 的正 q 分支舍入 = +0x400，公式 (T+0x400)>>11；
+  - AedResult+0x04 是 FC29 硬件 sigmoid 后按 Q16 最近取整的 float
+    （Q16 nearest；半档 tie 尚未观察，暂未证明 tie 规则）；
+  - 原预注册 JSON 没有被改写；严格字面结果与后验 Q16 纠正都保留在
+    E:\Agent\A7R3A-P2-postrun-analysis-20261228.json。
+
+====================================================================
+四、G 参考修正与 D/B/A 审计
+====================================================================
+当前参考：
+  E:\Agent\a7r3a_aed_ref.py
+  g_row 正 q 目前为 q=clamp_s16((t+0x400)>>11)
+  负 q 仍保留旧式 (q*0xA3D7+0x200000)>>22（见下面红旗，需重做）。
+
+旧版归档：
+  E:\Agent\archive-pre-plus0x400-20261228\
+    a7r3a_aed_ref.py（旧 -0x400）
+    a7r3a_probe_sim.py
+    a7r3a_probe_fc29.py
+    A7R3A-probe-sim-20261227.json
+    A7R3A-probe-fc29-20261227.json
+
+旧 -0x400 依据为什么错：
+  - 来自 probe_t4a_reference_check.py 用 AedPeVliwSimulator 快照做的主机
+    C+ 对拍；比较双方共享同一 -0x400 解释，是模型对模型，不是相机实测。
+  - 旧模型 bias=4 时给 q=0；相机 P0（record21 全4）实测与 q=1 一致。
+  - T4a 文档中 G 的 -0x400 结论已被相机 P0/P1/P2 推翻，已加更正注记。
+  - 文档：E:\Agent\A7R3A-AED-T4a-数值参考-20261227.md/.txt
+
+D/B/A 本轮不修改，依据/风险：
+  - D：P=feature*gate；off=+0x800 if P<0 else -0x800；>>12；
+    C+ 主机 PE 快照对拍 7875 输出零差异；无相机独立 D 探针；
+    零点 P=0→-1、P=-1→0，compare/select 极性 U。
+  - B：a=S+M；adj=-0x400 if a>=0 else +0x400；>>11；负支 leaky；
+    C+ 模型；S=0,M=0x10000→31（标准32），系统性 -1 LSB 风险。
+  - A：a=S+M；adj=-0x200 if a>=0 else +0x200；>>10；负支 leaky；
+    C+ 模型；S=0,M=0x10000→63（标准64），同类风险。
+  - 详细：E:\Agent\A7R3A-AED-G修正与DBA舍入审计-20261228.txt
+
+P0/P1/P2 常数探针不走 D/B/A 数值路径（record20=0，record21直接控 G），
+所以 G 正支修正不受 D/B/A 未知项影响。
+
+====================================================================
+五、PC 单通道精度改进（已完成，仅 PC）
+====================================================================
+脚本/结果：
+  E:\Agent\a7r3a_probe_precision.py
+  E:\Agent\A7R3A-probe-precision-20261228.json
+  E:\Agent\A7R3A-probe-precision-20261228.txt
+  E:\Agent\a7r3a_probe_sim.py（已用 +0x400 重跑）
+  E:\Agent\A7R3A-probe-sim-20261228.json
+  E:\Agent\a7r3a_probe_fc29.py（已用 Q16 重跑）
+  E:\Agent\A7R3A-probe-fc29-20261228.json
+
+基线（wA=2048, rowscale_B=32767, wB=256）：
+  - 干净正区间 x≈[-32747,32748]；x0≈[4,32764]；
+  - 同一 x0 对应输入台阶全部 8 LSB（“当前约8 LSB台阶”）。
+  
+增益调整（保持 wA=2048、rowscale_B=32767）：
+  balanced wB=1024：输入台阶 2 LSB；干净正区间 [-8186,8187]。
+  high_resolution wB=2048：输入台阶 1 LSB；干净正区间 [-4093,4093]。
+    区间外：低端进入 leaky/负值（约 -103..0），高端 x0 饱和到 32767。
+  高精度配置推荐用于输入台阶判别；代价是正区间缩窄。
+
+FC29 分段（w29=64, bias30=-c, s=64*x0-c*64）：
+  c=8192：bias30=-8192；x0分配范围 0..17190；p≈0.119..0.900；
+          最大 x0 反解误差约 0.3376 LSB。
+  c=24576：bias30=-24576；x0分配范围 15578..32767；p≈0.100..0.881；
+          最大误差约 0.3444 LSB。
+  规则：x0<16384 用 c=8192，否则 c=24576；全程最大误差 0.2969 LSB，
+        RMSE 0.1041；重叠区 [15578,17190] 可交叉验证。
+  单段 c=16384（旧基线）：x0 0..32767，p 0.018..0.982，最大误差 1.718 LSB。
+
+注意：这些是 C+ 条件模型；SE/gate 真实映射、G→x 通用映射、D/B/A 舍入
+仍未全部硅上闭合，不能把精度仿真当训练门禁解除依据。
+
+====================================================================
+六、P3 设计（预注册，未上机）
+====================================================================
+目标：record20 非零，但上游 D 已知常数/与画面无关，直接验证 G 乘加。
+
+设计：
+  - B 权重全 0，rowscale_B[0]=32767 → B=4095；
+  - 保留单通道探针的常数门控（A bias ch1=32767、E/F 权重）；
+  - A=8189，D(特征4)=8192；
+  - record20 全零，仅每行 feature4 权重 = k+1（1..100）；
+  - record21=0；record29 全 64；record30 bias row0=-20200；
+  - x[k]=4*(k+1)，Σx=20200；FC29 s=0。
+
+预期（Q16）：
+  正确 +0x400：s=0，raw=0.5，0.5（32768/65536）
+  旧 -0x400：s=-6400，raw=0.4938968122，0.493896484375
+             （与正确差 400 Q16 档）
+  record20 被忽略（x=0）：s=-1292800，0.00716298539→0.0071563720703125
+             （差 32299 档）
+  权重未乘 D：s=-969600，0.024156956→0.0241546630859375（差 31185 档）
+  均 ≥100 档，满足预注册阈值要求。
+
+文件：
+  E:\Agent\af-train-data\native-aed-20261225\probes\P3_constD_rec20ramp.bin
+    MD5 3c5f7dc347f61a49f70b722893e5eb08
+  E:\Agent\A7R3A-P3-preregistration-20261228.json
+  E:\Agent\make_p3_probe.py
+  E:\Agent\P3_file_check.txt
+  E:\Agent\P3_strict_verify_20261228.txt
+
+重要：P3 是诊断探针，不是最终合规权重包。
+  - 严格 aed_tool.py verify 返回 ok=false，
+    changed_bytes_outside_parameter_records=14867。
+  - 原因：要让上游 D 与画面无关，必须改 B 记录 0–6/16/18/19/27/37，
+    超出标准 26 条最终权重 allowlist。
+  - 若坚持只改 26 条（record20/29/30），输入仍依赖真实画面/ROI，无法
+    预写精确预期分数。
+  - P3 未获得上机同意，也未执行；新会话不要自动上机。
+
+====================================================================
+七、2026-12-28 新收到的 R3 资料：总结与对本项目的影响
+====================================================================
+资料（用户提供，在 C:\Users\18793\Downloads\）：
+  A7R3-v210-v300-v310-AED-DIFF.md（旧版）
+  A7R3-v210-v300-v310-AED-DIFF (1).md（新版，优先读）
+  ROI-SCHEDULER310.md
+  S7-S8.md
+  LIVE-310.md
+本机总结报告：
+  E:\Agent\A7R3资料总结与对A7R3A-AED影响-20261228.txt
+
+关键结论：
+
+1. 版本/新功能：
+   - R3 v3.00 引入 AED、STAPLE、DRT 等；v3.00→v3.10 对 AED/sabin 无改动
+     （主要是外接闪光灯菜单）。没有厂商黑名单/副厂限制的直接证据。
+   - R3 v3.00 检测目标只有 HUMAN / ANIMAL_COMMON，没有鸟/车/昆虫枚举；
+     鸟眼响应只能来自 animal-common 权重泛化/误检或我们改造权重。
+   - AED/DRT/Rotate90 走 Minna SA-DSP；新版把 EDT/STAPLE/BT/SMOD/SEG 归
+     IDTSA，FDT 为独立搜索 API（底层待核）；旧版“FDT/ETD 独立IDT”已过时。
+
+2. 结构与本机 A7R3A 高度对齐：
+   - 两边 8 个 nested overlay 文件头/尺寸一致；
+   - 算子数 [6,4,4,8,4,16,38,15] = 95，与本地 records_v12 分组完全一致；
+   - 本机 group6 = nested[6]/S7 的 38 条描述符：5×1×1 64→12、
+     5×5 12→30、SE 150→15→150、FC 1350→100、7 头；
+     与我们当前 B/A/SE/G/FC 参考模型吻合；
+   - 权重大概率标准行主序、padding 零填充、无核间交错；
+   - 但 R3 sa_aed.bin 的 SHA 没给，本机无 R3 文件，不能直接宣布二进制
+     字节完全一致；仍需拿 R3 95 权重 manifest/tensor 导出逐项比对。
+
+3. T4c 新定位（尚未完全闭）：
+   - nested[5]/S6 16 算子 → 60 通道（6 PE，每路7+3=10）→ 约 6720B；
+   - 0x16000 被 S7 的 1×1 64→12（有效60）消费；
+   - 6-PE 输出在 0x16000 是 [42,18] 整块还是 [7+3]×6 交错未定；
+   - 0xc060 描述符 src/dst 方向仍未最终确认；
+   - 这对关闭 T4c/训练门禁是关键路线，不要再视为外部未知写者。
+
+4. ROI 调度与 LiveView：
+   - AED 不是整帧 CNN：SequenceMonAnimal 固定 3×3 网格+尺寸表 → 5 组
+     28B ROI → 1~3 个区域；普通状态约 80 个 L0 窗口，约 27 批；
+     状态1/3/5/12不同尺度中心；STAPLE 回喂、层掩码与已取标志影响输入。
+   - R3 L0~L4 五级金字塔、640×480/360/426 等模式、行距1280/640/384/
+     256/128，YC 2字节候选；Y 在奇/偶字节未唯一证明。
+   - 对训练/采样：必须记录 ROI、层、金字塔和状态，不能用任意裁剪替代；
+     P1/P2 常数探针不受 ROI/场景影响（因为 record20=0），设计正确。
+
+5. 输出端：
+   - ResultStore<AedResult>：10×0x100，有效数+0xa04，游标+0xa00；
+   - AedResult 0x54B；+0x04 float score；+0x28/2c、+0x34/38、+0x40/44
+     三组坐标；ResultConverter→FC_YC_FACE_INFO；
+   - 与本机 cp_obs29 的 0x100B（count+3×0x54）和 P2 的 +0x04读取吻合。
+   - S7 12输出不能直接当接口10值；第三点鼻尖等语义仍未验证。
+
+6. 新红旗：G 负 q 分支的 0xA3D7 很可能错：
+   - R3 (1) 表称 S7 中 0xA3D7=0；本机独立统计 A7R3A S7 窗口
+     0x65400..0xd6300 中 32 位 0x0000A3D7=0（16位A3D7字节模式仅1次）；
+   - S7 中 32 位 0x0000999A=2 次，支持 B/A 负支的 0x999A 至少存在，
+     但舍入/极性仍未硅证；
+   - 当前 a7r3a_aed_ref.py 的 g_row 负 q 仍用 0xA3D7 公式；这对 P0/P1/P2
+     无影响（全为 q>=0），但对后续负 x/训练/完整前向高风险，必须从 S7 原厂
+     代码重新推导或做负 q 相机探针；不要再默认它正确。
+
+7. 证据边界：
+   - 95/95 权重导出成功 ≠ 逐层非线性/舍入/饱和/端到端已验证；
+   - S7-S8 文档明确目前不能从图像端到端复现 AED，缺专用运算执行语义和
+     实际输入输出样本；
+   - R3 静态/模拟结果不能直接当 A7R3A 实测；A7R3A av-cam 地址/函数需重定基；
+   - 训练门禁 NATIVE_TRAINING_BLOCKED_U 继续有效。
+
+====================================================================
+八、下一步建议（给新会话）
+====================================================================
+优先级 1：离线拿 R3 95 权重清单
+  - 向用户要：
+      sa_aed_weights/manifest.json
+      export_sa_aed_weights.py
+      nested0..7 的权重张量（或至少每组 SHA/尺寸/布局清单）
+  - 与本机 A7R3A 的 95 个记录/描述符逐项比较；若主线数值一致，可复用
+    R3 的完整算子清单；若不同，先按本机重定基。
+  - 在拿到前不要凭 R3 的绝对地址直接改 A7R3A av-cam/CP 代码。
+
+优先级 2：关闭 S6→S7/T4c
+  - 用 R3 新版线索：S6 0x53004bc0、0x48208/0x48210/0x48218、0xc060、
+    0x16000；结合本机 Stage51/60/67 已有静态/运行态记录；
+  - 确认 6-PE 输出交错和 DMA 方向；
+  - 与本机 B 的 60×7×8×2B 输入布局对拍。
+
+优先级 3：G 负 q 分支
+  - 在 S7 实际 PE stream 重新推导负支常量/移位/饱和；
+  - 或设计负 q 探针（先 PC 预注册，再经用户明确同意上机）；
+  - 在修正前，训练/全前向仿真遇到 q<0 必须标 U/失败，不当作已知。
+
+优先级 4：把 ROI/金字塔纳入数据
+  - 确认 A7R3A 的实际 YC 相位、640×426/480 模式、有效 ROI；
+  - 记录 ROI/层/句柄/帧号，准备可复现的真机帧；
+  - 不可只用任意裁剪图训练/验证 AED 上游。
+
+优先级 5：P3 / 后续上机
+  - P3 仅是 RAM-only 诊断探针，未执行；需用户明确同意后再上机。
+  - 上机前先做 PC 侧严格文件核对/预注册复核；若需修改 P3，保留旧预注册。
+  - P3 当前只测正 q 分支，不覆盖 G 负支。
+
+====================================================================
+九、重要文件地图
+====================================================================
+当前工作根：E:\Agent
+
+核心报告：
+  A7R3A-P2-实测结果与判定-20261228.txt
+  A7R3A-P2-postrun-analysis-20261228.json
+  A7R3A-AED-G修正与DBA舍入审计-20261228.txt
+  A7R3A-PC-followup-20261228.txt
+  A7R3资料总结与对A7R3A-AED影响-20261228.txt
+
+上机数据目录：
+  A7R3A-P2-实测-20261228\
+    P2_snapshots_run1.bin
+    P2_atime_record.txt
+    P2_observe_run1.txt
+    P1_*_run2.*, original_*_run1.*
+    scene_photos\scene_bing_birds_20261228.png
+    P1_reboot_incident.txt
+
+参考/脚本：
+  a7r3a_aed_ref.py（当前 +0x400 正支；负支有红旗）
+  a7r3a_probe_sim.py
+  a7r3a_probe_fc29.py
+  a7r3a_probe_precision.py
+  a7r3a_p2_postrun_analysis.py
+  make_p3_probe.py
+  A7R3A-probe-sim-20261228.json
+  A7R3A-probe-fc29-20261228.json
+  A7R3A-probe-precision-20261228.json
+  A7R3A-P3-preregistration-20261228.json
+  P3_file_check.txt / P3_strict_verify_20261228.txt
+  archive-pre-plus0x400-20261228\
+
+P3：
+  af-train-data\native-aed-20261225\probes\P3_constD_rec20ramp.bin
+    MD5 3c5f7dc347f61a49f70b722893e5eb08
+
+参考代码/结构：
+  a7r3a-research\af-next\liveview-stage69\stage69_ref.py
+  a7r3a-research\af-next\native-aed-20261225\aed_native\quant.py
+  a7r3a-research\af-next\native-aed-20261225\specs\records_v12.json
+  a7r3a-research\af-next\liveview-stage51-static-isa\report.md
+  a7r3a-research\n15_extracted\sabin\sa_aed.bin（原版，勿改）
+
+新资料原文（用户下载）：
+  C:\Users\18793\Downloads\A7R3-v210-v300-v310-AED-DIFF.md
+  C:\Users\18793\Downloads\A7R3-v210-v300-v310-AED-DIFF (1).md
+  C:\Users\18793\Downloads\ROI-SCHEDULER310.md
+  C:\Users\18793\Downloads\S7-S8.md
+  C:\Users\18793\Downloads\LIVE-310.md
+
+====================================================================
+十、不要重复/不要误写的旧结论
+====================================================================
+- 不要把“鸟图页/照片”当成重启原因；已被用户和模块-only控制实验否定。
+- 不要把“模块本身/printk”当成重启原因；定位为主机提前重连认证；
+  cp_obs29 的 KERN_DEBUG 修改是保守措施，不是核心修复。
+- 不要把 P2 预注册字面值说成“命中”；如实说“字面其他，Q16调查后确认
+  +0x400，原 -0x400 差1885档”。
+- 不要把 Q15 当成输出栅格；实测为 Q16。P0/P1 恰好都是偶数Q16，看起来
+  像Q15，是被 P2 的奇数28391揭示的。
+- 不要把 D/B/A 的 C+ 公式当成硅上已证；G 的修正不自动传播。
+- 不要把 G 的 0xA3D7 负支当成已验证；S7 窗口无该32位常量，红旗。
+- 不要把 R3 的 av-cam 地址/行为直接当 A7R3A；只有结构/形状/部分地址
+  对齐，运行时/权重需本机验证。
+- 不要把 95/95 权重导出当成训练门禁解除；S7-S8 的算术仍未闭合。

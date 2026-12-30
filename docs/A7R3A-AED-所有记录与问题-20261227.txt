@@ -1,0 +1,223 @@
+A7R3A 原厂 AED 替换项目 — 目的、达成、未解决与疑问
+日期：2026-12-27
+
+====================================================================
+一、目的
+====================================================================
+
+最终目标：
+  做出能在 A7R3A 上稳定工作的原生 bird-only sa_aed.bin 替换包。
+
+实现路线：
+  替换底座（已通）
+  → 完整原生前向：输入 → stream B → stream A（5×5）→ 150路 → 加权3×3 → x[100] → 7个FC头
+  → 原生 bird-only QAT 训练
+  → RAM-only 上机 A/B/A 验证。
+
+当前总门禁：
+  NATIVE_TRAINING_BLOCKED_U；端到端 INCOMPLETE_U；未训练；无最终 bird-only 包。
+
+目标原版：
+  E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin
+  1,080,708 B；MD5 4c22de8c53b0a77f63e843bd7675f401
+  SHA-256 a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d
+
+参考版本：
+  A7R4/A9/A9II 的 sa_aed.bin 为 0x0E，1,075,588 B
+  SHA-256 6b5520f19b5784c972945fad77a7d1a9e449c65123ee877ff20507a72be6eef3
+  仅作布局/语义参考；0x0C 与 0x0E 的95个候选对象数值相同，不是另一套权重。
+
+====================================================================
+二、已达成
+====================================================================
+
+1. 替换底座
+   - 已定位 sa_aed.bin 的26个记录/权重布局、record0–35形状与地址。
+   - 已实现严格重打包、RAM-only tmpfs + bind mount /usr/sabin/sa_aed.bin、原版恢复。
+   - 多次实机权重扰动后均能卸载恢复原版 MD5；未写 Flash。
+   - 已生成多种实验候选（record0缩放、FC偏置、记录行缩放、代码扰动等）。
+
+2. 模块/版本结构
+   - 目标 sa_aed.bin：SA_AED__0x0C，1 primary + 8 nested overlays。
+   - 主 6×37 PE codebook 与参考 0x0E 同 hash；
+     社区/早期研究已确认主 kernel 为 2D Q23 affine-warp + Q12 bilinear interpolator。
+   - 该 affine-warp 只属于主 6×37 kernel；AED眼检测网络在 nested6 overlay。
+   - 目标 nested6 codebook：core0 113 templates、subunits 110 templates；参考 111 templates。
+   - 目标 nested6 与参考 nested6 codebook hash不同、偏移不同，不能直接套用主kernel语义。
+
+3. 执行/单元/调度结构
+   - 已识别 units0–5、6单元、core_mask、0x3E/0x0E fanout、stage1–15命令序列。
+   - stage11 无 PE 调用；stage15 实际12轮（t=0..11），A208/A20C奇偶交替。
+   - 已定位 subunits1–5 低RAM子程序（0x800/0x1800/0x2800/0x8000/0x9000）。
+   - 已识别 PE stream、stage 参数块、0x48210/0x48218/0x48200 fanout/ack 等结构。
+   - 已确认 D1–D4 共4次2700B DMA及阶段12–15的24个动态st.h站点结构。
+
+4. 两个主要计算核
+   - stream B（前端）公式已闭合：
+     S_j[p] = s32(sum_{k=0..63} s16(W[k]) * s16(X[p*480+j*60+k]))
+     7有效点积+1填充=56 int16/行；单调用回归1822 cycles、56 int16。
+   - stream A（5×5）公式已闭合：
+     每行300权重、60块×5槽、12输出平移D=(0,1,2,3,8,9,10,11,16,17,18,19)；
+     单行outer3×loop_b2×loop_a12→1265 cycles、12 int16。
+   - 5个5×5分支输出基址：0xa210/0xa4e0/0xa7b0/0xaa80/0xad50。
+
+5. 特征/通道/量化
+   - stage11：六单元各25路、总150 int16；无权3×3 sum9 + 量化：
+       p = S*0x0E39 + (0x2000 if S>=0 else -0x2000)
+       输出按s16(p>>14)量化。
+   - 6单元×25通道分片表：
+       unit0: 通道0–24（b0 25）
+       unit1: 通道25–49（b0 5 + b1 20）
+       unit2: 通道50–74（b1 10 + b2 15）
+       unit3: 通道75–99（b2 15 + b3 10）
+       unit4: 通道100–124（b3 20 + b4 5）
+       unit5: 通道125–149（b4 25）
+   - 5个conv5分支×30通道=150；6个unit是分片工人，不是类别头。
+
+6. 记录/FC输出结构
+   - record20：100×150×3×3 live=135000 int16，stride 2704B；
+     数据VA 0x5382de08，指针槽 0x53806358。
+   - record21：100 int16 bias；数据VA 0x5386fe48，指针槽 0x538063c8。
+   - 7个FC头→12输出：
+       fc22(4)=bbox
+       fc24(2)/fc26(2)=aux
+       fc29(1)=presence score sigmoid
+       fc31(1)/fc33(1)/fc35(1)=aux
+   - 目前有功能相关性证据的只有 fc22（框）与 fc29（score）；
+     没有已证的 dog-eye / bird-eye 专用 FC 头。
+
+7. x[100] 数据角色
+   - x 地址范围：0x16ac0..0x16b88（200B，100 int16）。
+   - x = 0x16030 + 2704B（record20 stride下一行起点）。
+   - x 是时间复用 scratch：
+       * 早期 unit0 B stages2–5 与 unit5 B/A 读取 x；
+       * stage15 后 FC 七头读取同一段 x[100]。
+   - B/unit5 的 x taint：
+       * unit0 B stages2–5：word0–3只影响output22，word32–49只影响output24，word4–31死读；
+       * unit5 B：对应影响output38/40；
+       * unit5 A：50字全部影响其12个A输出；
+       * unit5只因工作窗口基址0x16000覆盖x，不是鸟眼专用单元。
+   - 已建模的显式路径对 x 的写为0；D1–D4 2700B DMA止于0x16abc，距x 4B。
+   - 已把 x 拆为两个阶段张量：
+       EARLY_X_U32[50] 与 FINAL_FC_I16[100]（同VA、不同阶段，不可合并）。
+
+8. 输入/UYVY/PRC 早期已研究内容
+   - CP/PRC photo liveview DMM 0x30700 四槽物理地址（CP/DDR物理地址）：
+       0x240c5200 / 0x24190a00 / 0x243f3200 / 0x244bea00，每槽约0xCB700。
+   - UYVY金字塔候选：640×426（行距1280）、320×213、160×106等。
+   - E0窗口偏移0x5000实测到UYVY像元；但CP/DDR物理地址 ≠ SA-DSP本地0x5000/0x14000/0x16000。
+   - SA-DSP内部无代码写本地0x5000；0x5000为外部输入缓冲候选。
+   - 第一条DMA：0x5000 → tag0xc0016000 / SA local0x16000，len0x1a40。
+     0x1a40 = 6720B = 5×0x540 = 5×12×56 int16 = 7×0x3c0。
+   - 后续6×0x800 DMA：0x14000..0x17000 → 0xc520，len0x540；与0x16000..0x17000重叠。
+   - CP侧候选链：
+       Sequence_1passEE → PRC缩图 → Sequence_Face → SequenceMonAnimal
+       （5×12B描述+资源引用）→ SearchController → AedDriver/AedDrv。
+   - 已记录 ODL 身份线索 clientSid=0x93, prgId=0x3e；本地AED槽0x59。
+
+9. 社区可借鉴结论
+   - prism-research@c9acb6d：
+       * 主6×37 affine-warp/Q23-Q12参考实现；
+       * ld.w_init 模式族=ptr槽初始化+一次内存访问；
+       * 公共模拟器与自写模型均每次pe_exec重置LMEM边界状态；
+       * E3600016不定义跨pe_exec保留ABI；sa_aed未live replay；
+       * 无数值层/nested6/加权3×3/x writer资料。
+   - ZV-1 zv1-unchained仅高层：ROI神经网络、旋转/尺度warp、三输入平面、sigmoid、
+     约450KB int16权重、per-class(id,cx,cy,w,h,score)；层shape/类别未解。
+   - 其它仓库无更深 AED 内层前向参考。
+
+10. 实机实验/可用候选
+   - 当前最佳启发式实验候选：
+       E:\Agent\af-train-data\native-aed-20261225\candidates\exp_bird_rec0_0625_fc30_bias10000.bin
+       MD5 a891a9057aa5dfb2ee9a6ce449e5ff3d
+       表现：部分鸟类鸟眼成功率提高很多；仍锁拖鞋和杂物；非最终bird-only模型。
+   - 记录0/FC偏置/行缩放实验显示：
+       缩放或降FC30 bias可提灵敏度，但会带来空白/杂物误检；提高bias/缩回会降低鸟识别。
+   - 现已确认启发式路线只作实验/演示，不能替代原生前向训练。
+   - 所有实机测试均RAM-only，最终已卸载并恢复原版MD5；未写Flash。
+
+====================================================================
+三、未解决
+====================================================================
+
+A. 输入/上游适配（P0）
+   1. CP/PRC/DMM资源（liveview四槽/PRC缩图/资源句柄）如何映射到SA-DSP本地0x5000。
+   2. 五条同目标DMA（src 0x5000/0xd000/0xf000/0x11000/0x13000 → tag0xc0016000/SA local0x16000,
+      len0x1a40）是覆盖、轮转、累积还是隐藏步进？主设备/方向/地址转换未知。
+   3. 0x5000 的6720B数据具体是：5×12×56 int16、7×0x3c0、ROI/patch、缩图还是特征块。
+   4. 原始UYVY如何变成stream B的packed int16：直接重解释/解包/色彩转换/重排/量化；发生在哪一级。
+   5. 主6×37 affine-warp的真实调用参数(cx,cy,a,b,c,d,u0,v0,src_w,dst_w,dst_h,y0)由谁准备；
+      warp输出/输入如何接nested6的B/A窗口。
+   6. SA-DSP 0x14000/0x4000的写入者/角色（激活/权重/暂存）未闭。
+   7. E0+0x5000 UYVY观察与SA本地0x5000是否同一数据源；DMA/PE master是否走E0/另一张表未知。
+   8. CP AedDriver/AedDrv如何把PRC资源描述/句柄交给SA manager/DMA。
+
+B. AED本体核心（P0）
+   1. record20/21 100×150×3×3+100 bias 的实际加权卷积：
+      权重布局、卷积/点积顺序、stride/padding、累加、scale、bias、激活、clamp/量化未闭。
+   2. 150通道（5分支×30）如何汇聚/映射为100输出；是否为x[100]；与stage11 150路关系未证。
+   3. x[0x16ac0..0x16b88) 的真实写入者是谁：
+      序言DMA/路由、stage15/WFI硬件副作用、未建模路径；G可见store=0；x写者U。
+   4. x早期B/unit5读取与stage15后FC读取的100特征如何切换；谁在何时覆盖x。
+   5. record20/21工作地址如何由DMA/文件加载/轮转；D1–D4 2700B×4与record20行/stage15 12轮对应未闭。
+   6. stage11 sum9是加权3×3前处理、池化还是旁路；其150路输出与record20输入是否同源。
+   7. stage13/14 24个动态st.h真正作用（条件F退出后执行但全写addr0=1，不在x）。
+   8. x真实writer的区分实验（序言DMA路由/阶段15硬件/别名）未设计/执行。
+
+C. 输出/类别/训练（P1）
+   1. 7个FC头→12输出如何映射到CP AedResult/最终鸟眼/狗眼类别；fc24/26/31/33/35 aux功能未明。
+   2. 无已证dog/bird专用FC头；bird-only训练目标应选哪些输出头、bias/logit/box/score未知。
+   3. 输入三平面/ROI/旋转尺度步进（ZV-1高层描述）在A7R3A 0x0C是否成立、如何调度未知。
+   4. 原生完整前向缺失段（加权3×3/150→100/x writer/输入映射）未闭。
+   5. 原生QAT数据/目标/训练流程、打包、上机A/B/A验证未开始；门禁未解除。
+
+D. 执行/硅级（P2，冻结但未解决）
+   1. stage13 F-like 7-PC循环自然退出机制：
+      条件枚举唯一最小状态lmem_dir=1,pipe无效,pending=None→54c、tpl55=1；
+      但公共E不产生1，真实1的来源U（硬件初态/未建模latch/其他事件/硅语义差）。
+   2. pe_exec跨调用是否保留lmem_dir/lmem_pipe/valid/pending：
+      公共/自写模型每次重置；真硅无证据，E3600016无ABI定义。
+   3. LMEM直接槽字段规则：B/A ic有效，E/F/D/G raw出现ic=0/ia≠0；是否存在未建模选择位/配置未知。
+   4. stage13 WFI/fanout/0x48210/0x48218/0x48208/0x48200真实硬件完成语义未闭。
+   5. units2–5在条件F退出后D在50c读0xfffffff9（reset时0xfffffff8）失败；D真实前态/指针来源未闭。
+   6. 24个动态st.h之外是否还有未建模硬件外部写/x writer。
+   7. 主affine-warp与nested6真实调用/输入输出连接是否可进一步验证。
+   8. 社区/公共文档未定义pe_exec间状态保留；真实硅级microprobe未做。
+
+E. 总体状态
+   - 当前已完成替换底座、B/A参考核、stage11/150通道/FC/record/x接口片段和输入/UYVY早期调研。
+   - P0输入桥和P0加权3×3/150→100/x writer未闭 → 完整原生前向未通，原生QAT未开始，最终包不存在。
+   - 现阶段仅可做实验性启发式候选；不可宣称最终bird-only替换包成功。
+   - 总体进度约55%–60%。
+
+====================================================================
+四、疑问（待回答/待实验）
+====================================================================
+
+Q1. CP/PRC/DMM的UYVY缓存如何到达SA-DSP本地0x5000/0x16000/0x14000？
+Q2. 五条0x1a40 DMA是同目标覆盖、轮转、隐藏步进还是多平面累积？主设备和地址转换是什么？
+Q3. 0x5000的6720B究竟是5×12×56 int16、7×0x3c0、ROI/patch、缩图还是前级特征？
+Q4. UYVY→packed int16的转换在哪一级完成？是直接当int16读取，还是存在解包/重排/量化？
+Q5. 主6×37 affine-warp的Q23/Q12参数由谁生成？输出如何接nested6 B/A输入？
+Q6. 0x14000/0x4000是激活、权重还是暂存？谁写入它们？
+Q7. E0+0x5000 UYVY观察是否与SA本地0x5000同一数据源？DMA/PE master走哪条地址表？
+Q8. record20/21的100×150×3×3加权卷积具体怎么算？权重如何布局？scale/bias/激活/clamp/量化是什么？
+Q9. 150通道如何映射/汇聚成100输出？x[100]是最终输出还是别的中间态？
+Q10. x[0x16ac0..0x16b88)的真实writer是谁，何时写？
+Q11. x早期B/unit5读取与stage15后FC读取如何相位切换？
+Q12. D1–D4 2700B DMA与record20单行/12轮stage15如何对应？
+Q13. stage11 sum9/150路是加权3×3前处理、池化还是旁路？与record20输入是否同源？
+Q14. 条件F退出后执行的24个st.h（全addr0/value1）真实功能是什么？
+Q15. 7个FC头/12输出如何映射到CP AedResult/最终鸟/狗眼类别？
+Q16. 没有dog/bird专用头时，bird-only训练应优化哪些输出头/bias/box/score？
+Q17. 三输入平面/ROI/旋转尺度warp在A7R3A 0x0C是否成立，如何调度输入？
+Q18. stage13 F循环自然退出的真实条件是否确实是lmem_dir=1？1从哪来？
+Q19. pe_exec跨调用到底保留哪些LMEM/AGU/T/pending状态？公共重置是否符合真硅？
+Q20. LMEM直接槽字段的ic/ia双通道规则是什么？是否存在未建模selector？
+Q21. WFI/fanout/0x482xx的真实硬件完成语义是什么？
+Q22. 在条件F退出后，units2–5 D为何在0xfffffff9/0xfffffff8失败？其真实前态/指针是什么？
+Q23. 除已建模PE scalar/DMA外，是否存在硬件task写x[100]？
+Q24. 如何闭合完整原生端到端前向，并解除NATIVE_TRAINING_BLOCKED_U？
+
+====================================================================
+（完）

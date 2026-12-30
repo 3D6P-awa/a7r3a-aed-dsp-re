@@ -1,0 +1,3985 @@
+{
+ "meta": {
+  "date": "2026-12-28",
+  "stage": "Stage70 Task A",
+  "label": "C+ host simulation (not silicon)",
+  "input": "sync_b0.bin: 320x213 UYVY odd Y, ROI(170,91,96x96), PIL bilinear->64, <<7",
+  "pc_baseline": {
+   "acc49": 4260447,
+   "hidden49": 2080,
+   "hidden50": -39,
+   "nonzero": 96
+  },
+  "weight_tile": "w20 raw (100,1352) int16; tile=9 rows x 1352 i16 = 24336B (0x5f10); PC dot uses [:,:1350]",
+  "bias_tile": "b21[base_row:base_row+9] i16",
+  "tile_source_rows": "base_row=min(9*slice,91); slice11 reuses rows 91..99",
+  "writes_total": 108,
+  "unique_addrs": 100,
+  "errors": [],
+  "counts": {
+   "exact": 81,
+   "diff1": 19,
+   "mismatch_le1_violations": 0
+  },
+  "duplicate_rows": [
+   91,
+   92,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98
+  ],
+  "duplicate_inconsistent": [],
+  "rounding_note": "PC pe_epilogue_fixed uses acc>=0:+0x400 else -0x400; stream uses acc<0:+0x400 else -0x400 (1-LSB difference)."
+ },
+ "rows": [
+  {
+   "row": 0,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core0/unit0-main/s0"
+   ],
+   "addr": "0x16ac0",
+   "pc": -4,
+   "sim": -4,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 1,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core0/unit0-main/s0"
+   ],
+   "addr": "0x16ac2",
+   "pc": 2,
+   "sim": 1,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 2,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core1/subunit1/s0"
+   ],
+   "addr": "0x16ac4",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 3,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core1/subunit1/s0"
+   ],
+   "addr": "0x16ac6",
+   "pc": -28,
+   "sim": -28,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 4,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core2/subunit2/s0"
+   ],
+   "addr": "0x16ac8",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 5,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core2/subunit2/s0"
+   ],
+   "addr": "0x16aca",
+   "pc": -30,
+   "sim": -30,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 6,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core3/subunit3/s0"
+   ],
+   "addr": "0x16acc",
+   "pc": -19,
+   "sim": -19,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 7,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core4/subunit4/s0"
+   ],
+   "addr": "0x16ace",
+   "pc": -31,
+   "sim": -31,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 8,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 0,
+   "write_count": 1,
+   "slices": [
+    0
+   ],
+   "all_owners": [
+    "core5/subunit5/s0"
+   ],
+   "addr": "0x16ad0",
+   "pc": -9,
+   "sim": -9,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 9,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core0/unit0-main/s1"
+   ],
+   "addr": "0x16ad2",
+   "pc": -1,
+   "sim": -1,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 10,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core0/unit0-main/s1"
+   ],
+   "addr": "0x16ad4",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 11,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core1/subunit1/s1"
+   ],
+   "addr": "0x16ad6",
+   "pc": 173,
+   "sim": 172,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 12,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core1/subunit1/s1"
+   ],
+   "addr": "0x16ad8",
+   "pc": -23,
+   "sim": -23,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 13,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core2/subunit2/s1"
+   ],
+   "addr": "0x16ada",
+   "pc": -20,
+   "sim": -20,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 14,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core2/subunit2/s1"
+   ],
+   "addr": "0x16adc",
+   "pc": 221,
+   "sim": 220,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 15,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core3/subunit3/s1"
+   ],
+   "addr": "0x16ade",
+   "pc": -22,
+   "sim": -22,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 16,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core4/subunit4/s1"
+   ],
+   "addr": "0x16ae0",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 17,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 1,
+   "write_count": 1,
+   "slices": [
+    1
+   ],
+   "all_owners": [
+    "core5/subunit5/s1"
+   ],
+   "addr": "0x16ae2",
+   "pc": -26,
+   "sim": -26,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 18,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core0/unit0-main/s2"
+   ],
+   "addr": "0x16ae4",
+   "pc": -22,
+   "sim": -22,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 19,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core0/unit0-main/s2"
+   ],
+   "addr": "0x16ae6",
+   "pc": -21,
+   "sim": -21,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 20,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core1/subunit1/s2"
+   ],
+   "addr": "0x16ae8",
+   "pc": -5,
+   "sim": -5,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 21,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core1/subunit1/s2"
+   ],
+   "addr": "0x16aea",
+   "pc": -31,
+   "sim": -31,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 22,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core2/subunit2/s2"
+   ],
+   "addr": "0x16aec",
+   "pc": -23,
+   "sim": -23,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 23,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core2/subunit2/s2"
+   ],
+   "addr": "0x16aee",
+   "pc": -29,
+   "sim": -29,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 24,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core3/subunit3/s2"
+   ],
+   "addr": "0x16af0",
+   "pc": -1,
+   "sim": -1,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 25,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core4/subunit4/s2"
+   ],
+   "addr": "0x16af2",
+   "pc": -3,
+   "sim": -2,
+   "diff": -1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 26,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 2,
+   "write_count": 1,
+   "slices": [
+    2
+   ],
+   "all_owners": [
+    "core5/subunit5/s2"
+   ],
+   "addr": "0x16af4",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 27,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core0/unit0-main/s3"
+   ],
+   "addr": "0x16af6",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 28,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core0/unit0-main/s3"
+   ],
+   "addr": "0x16af8",
+   "pc": 302,
+   "sim": 301,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 29,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core1/subunit1/s3"
+   ],
+   "addr": "0x16afa",
+   "pc": -22,
+   "sim": -22,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 30,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core1/subunit1/s3"
+   ],
+   "addr": "0x16afc",
+   "pc": -26,
+   "sim": -26,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 31,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core2/subunit2/s3"
+   ],
+   "addr": "0x16afe",
+   "pc": -19,
+   "sim": -19,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 32,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core2/subunit2/s3"
+   ],
+   "addr": "0x16b00",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 33,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core3/subunit3/s3"
+   ],
+   "addr": "0x16b02",
+   "pc": 26,
+   "sim": 25,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 34,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core4/subunit4/s3"
+   ],
+   "addr": "0x16b04",
+   "pc": -26,
+   "sim": -26,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 35,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 3,
+   "write_count": 1,
+   "slices": [
+    3
+   ],
+   "all_owners": [
+    "core5/subunit5/s3"
+   ],
+   "addr": "0x16b06",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 36,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core0/unit0-main/s4"
+   ],
+   "addr": "0x16b08",
+   "pc": -30,
+   "sim": -30,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 37,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core0/unit0-main/s4"
+   ],
+   "addr": "0x16b0a",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 38,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core1/subunit1/s4"
+   ],
+   "addr": "0x16b0c",
+   "pc": -22,
+   "sim": -22,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 39,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core1/subunit1/s4"
+   ],
+   "addr": "0x16b0e",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 40,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core2/subunit2/s4"
+   ],
+   "addr": "0x16b10",
+   "pc": -4,
+   "sim": -4,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 41,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core2/subunit2/s4"
+   ],
+   "addr": "0x16b12",
+   "pc": 60,
+   "sim": 59,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 42,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core3/subunit3/s4"
+   ],
+   "addr": "0x16b14",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 43,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core4/subunit4/s4"
+   ],
+   "addr": "0x16b16",
+   "pc": 0,
+   "sim": 0,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 44,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 4,
+   "write_count": 1,
+   "slices": [
+    4
+   ],
+   "all_owners": [
+    "core5/subunit5/s4"
+   ],
+   "addr": "0x16b18",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 45,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core0/unit0-main/s5"
+   ],
+   "addr": "0x16b1a",
+   "pc": -29,
+   "sim": -29,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 46,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core0/unit0-main/s5"
+   ],
+   "addr": "0x16b1c",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 47,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core1/subunit1/s5"
+   ],
+   "addr": "0x16b1e",
+   "pc": 397,
+   "sim": 396,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 48,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core1/subunit1/s5"
+   ],
+   "addr": "0x16b20",
+   "pc": 48,
+   "sim": 47,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 49,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core2/subunit2/s5"
+   ],
+   "addr": "0x16b22",
+   "pc": 2080,
+   "sim": 2079,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 50,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core2/subunit2/s5"
+   ],
+   "addr": "0x16b24",
+   "pc": -39,
+   "sim": -39,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 51,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core3/subunit3/s5"
+   ],
+   "addr": "0x16b26",
+   "pc": 113,
+   "sim": 112,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 52,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core4/subunit4/s5"
+   ],
+   "addr": "0x16b28",
+   "pc": -21,
+   "sim": -21,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 53,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 5,
+   "write_count": 1,
+   "slices": [
+    5
+   ],
+   "all_owners": [
+    "core5/subunit5/s5"
+   ],
+   "addr": "0x16b2a",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 54,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core0/unit0-main/s6"
+   ],
+   "addr": "0x16b2c",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 55,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core0/unit0-main/s6"
+   ],
+   "addr": "0x16b2e",
+   "pc": 0,
+   "sim": 0,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 56,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core1/subunit1/s6"
+   ],
+   "addr": "0x16b30",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 57,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core1/subunit1/s6"
+   ],
+   "addr": "0x16b32",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 58,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core2/subunit2/s6"
+   ],
+   "addr": "0x16b34",
+   "pc": 45,
+   "sim": 44,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 59,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core2/subunit2/s6"
+   ],
+   "addr": "0x16b36",
+   "pc": -18,
+   "sim": -18,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 60,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core3/subunit3/s6"
+   ],
+   "addr": "0x16b38",
+   "pc": 41,
+   "sim": 40,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 61,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core4/subunit4/s6"
+   ],
+   "addr": "0x16b3a",
+   "pc": -6,
+   "sim": -6,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 62,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 6,
+   "write_count": 1,
+   "slices": [
+    6
+   ],
+   "all_owners": [
+    "core5/subunit5/s6"
+   ],
+   "addr": "0x16b3c",
+   "pc": 121,
+   "sim": 120,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 63,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core0/unit0-main/s7"
+   ],
+   "addr": "0x16b3e",
+   "pc": -3,
+   "sim": -3,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 64,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core0/unit0-main/s7"
+   ],
+   "addr": "0x16b40",
+   "pc": -2,
+   "sim": -2,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 65,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core1/subunit1/s7"
+   ],
+   "addr": "0x16b42",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 66,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core1/subunit1/s7"
+   ],
+   "addr": "0x16b44",
+   "pc": -1,
+   "sim": -1,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 67,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core2/subunit2/s7"
+   ],
+   "addr": "0x16b46",
+   "pc": -7,
+   "sim": -7,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 68,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core2/subunit2/s7"
+   ],
+   "addr": "0x16b48",
+   "pc": -9,
+   "sim": -9,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 69,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core3/subunit3/s7"
+   ],
+   "addr": "0x16b4a",
+   "pc": -21,
+   "sim": -21,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 70,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core4/subunit4/s7"
+   ],
+   "addr": "0x16b4c",
+   "pc": -25,
+   "sim": -25,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 71,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 7,
+   "write_count": 1,
+   "slices": [
+    7
+   ],
+   "all_owners": [
+    "core5/subunit5/s7"
+   ],
+   "addr": "0x16b4e",
+   "pc": -22,
+   "sim": -22,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 72,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core0/unit0-main/s8"
+   ],
+   "addr": "0x16b50",
+   "pc": -26,
+   "sim": -26,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 73,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core0/unit0-main/s8"
+   ],
+   "addr": "0x16b52",
+   "pc": -28,
+   "sim": -28,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 74,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core1/subunit1/s8"
+   ],
+   "addr": "0x16b54",
+   "pc": 14,
+   "sim": 13,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 75,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core1/subunit1/s8"
+   ],
+   "addr": "0x16b56",
+   "pc": -26,
+   "sim": -26,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 76,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core2/subunit2/s8"
+   ],
+   "addr": "0x16b58",
+   "pc": -4,
+   "sim": -4,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 77,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core2/subunit2/s8"
+   ],
+   "addr": "0x16b5a",
+   "pc": -10,
+   "sim": -10,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 78,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core3/subunit3/s8"
+   ],
+   "addr": "0x16b5c",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 79,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core4/subunit4/s8"
+   ],
+   "addr": "0x16b5e",
+   "pc": -5,
+   "sim": -5,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 80,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 8,
+   "write_count": 1,
+   "slices": [
+    8
+   ],
+   "all_owners": [
+    "core5/subunit5/s8"
+   ],
+   "addr": "0x16b60",
+   "pc": 35,
+   "sim": 34,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 81,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core0/unit0-main/s9"
+   ],
+   "addr": "0x16b62",
+   "pc": -3,
+   "sim": -3,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 82,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core0/unit0-main/s9"
+   ],
+   "addr": "0x16b64",
+   "pc": 0,
+   "sim": 0,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 83,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core1/subunit1/s9"
+   ],
+   "addr": "0x16b66",
+   "pc": 0,
+   "sim": 0,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 84,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1
+   ],
+   "owner_units": [
+    "subunit1"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core1/subunit1/s9"
+   ],
+   "addr": "0x16b68",
+   "pc": -19,
+   "sim": -19,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 85,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core2/subunit2/s9"
+   ],
+   "addr": "0x16b6a",
+   "pc": -1,
+   "sim": -1,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 86,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2
+   ],
+   "owner_units": [
+    "subunit2"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core2/subunit2/s9"
+   ],
+   "addr": "0x16b6c",
+   "pc": -24,
+   "sim": -24,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 87,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3
+   ],
+   "owner_units": [
+    "subunit3"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core3/subunit3/s9"
+   ],
+   "addr": "0x16b6e",
+   "pc": -28,
+   "sim": -28,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 88,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4
+   ],
+   "owner_units": [
+    "subunit4"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core4/subunit4/s9"
+   ],
+   "addr": "0x16b70",
+   "pc": -21,
+   "sim": -21,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 89,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 9,
+   "write_count": 1,
+   "slices": [
+    9
+   ],
+   "all_owners": [
+    "core5/subunit5/s9"
+   ],
+   "addr": "0x16b72",
+   "pc": -3,
+   "sim": -3,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 90,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0
+   ],
+   "owner_units": [
+    "unit0-main"
+   ],
+   "slice": 10,
+   "write_count": 1,
+   "slices": [
+    10
+   ],
+   "all_owners": [
+    "core0/unit0-main/s10"
+   ],
+   "addr": "0x16b74",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  },
+  {
+   "row": 91,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0,
+    0
+   ],
+   "owner_units": [
+    "unit0-main",
+    "unit0-main"
+   ],
+   "slice": 11,
+   "write_count": 2,
+   "slices": [
+    10,
+    11
+   ],
+   "all_owners": [
+    "core0/unit0-main/s10",
+    "core0/unit0-main/s11"
+   ],
+   "addr": "0x16b76",
+   "pc": -22,
+   "sim": -22,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    -22,
+    -22
+   ]
+  },
+  {
+   "row": 92,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "owner_cores": [
+    0,
+    1
+   ],
+   "owner_units": [
+    "unit0-main",
+    "subunit1"
+   ],
+   "slice": 10,
+   "write_count": 2,
+   "slices": [
+    11,
+    10
+   ],
+   "all_owners": [
+    "core0/unit0-main/s11",
+    "core1/subunit1/s10"
+   ],
+   "addr": "0x16b78",
+   "pc": 44,
+   "sim": 43,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    43,
+    43
+   ]
+  },
+  {
+   "row": 93,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1,
+    1
+   ],
+   "owner_units": [
+    "subunit1",
+    "subunit1"
+   ],
+   "slice": 11,
+   "write_count": 2,
+   "slices": [
+    10,
+    11
+   ],
+   "all_owners": [
+    "core1/subunit1/s10",
+    "core1/subunit1/s11"
+   ],
+   "addr": "0x16b7a",
+   "pc": -16,
+   "sim": -16,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    -16,
+    -16
+   ]
+  },
+  {
+   "row": 94,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "owner_cores": [
+    1,
+    2
+   ],
+   "owner_units": [
+    "subunit1",
+    "subunit2"
+   ],
+   "slice": 10,
+   "write_count": 2,
+   "slices": [
+    11,
+    10
+   ],
+   "all_owners": [
+    "core1/subunit1/s11",
+    "core2/subunit2/s10"
+   ],
+   "addr": "0x16b7c",
+   "pc": 28,
+   "sim": 27,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    27,
+    27
+   ]
+  },
+  {
+   "row": 95,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2,
+    2
+   ],
+   "owner_units": [
+    "subunit2",
+    "subunit2"
+   ],
+   "slice": 11,
+   "write_count": 2,
+   "slices": [
+    10,
+    11
+   ],
+   "all_owners": [
+    "core2/subunit2/s10",
+    "core2/subunit2/s11"
+   ],
+   "addr": "0x16b7e",
+   "pc": -1,
+   "sim": -1,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    -1,
+    -1
+   ]
+  },
+  {
+   "row": 96,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "owner_cores": [
+    2,
+    3
+   ],
+   "owner_units": [
+    "subunit2",
+    "subunit3"
+   ],
+   "slice": 10,
+   "write_count": 2,
+   "slices": [
+    11,
+    10
+   ],
+   "all_owners": [
+    "core2/subunit2/s11",
+    "core3/subunit3/s10"
+   ],
+   "addr": "0x16b80",
+   "pc": -18,
+   "sim": -18,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    -18,
+    -18
+   ]
+  },
+  {
+   "row": 97,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "owner_cores": [
+    3,
+    4
+   ],
+   "owner_units": [
+    "subunit3",
+    "subunit4"
+   ],
+   "slice": 10,
+   "write_count": 2,
+   "slices": [
+    11,
+    10
+   ],
+   "all_owners": [
+    "core3/subunit3/s11",
+    "core4/subunit4/s10"
+   ],
+   "addr": "0x16b82",
+   "pc": 289,
+   "sim": 288,
+   "diff": 1,
+   "abs_diff": 1,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    288,
+    288
+   ]
+  },
+  {
+   "row": 98,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "owner_cores": [
+    4,
+    5
+   ],
+   "owner_units": [
+    "subunit4",
+    "subunit5"
+   ],
+   "slice": 10,
+   "write_count": 2,
+   "slices": [
+    11,
+    10
+   ],
+   "all_owners": [
+    "core4/subunit4/s11",
+    "core5/subunit5/s10"
+   ],
+   "addr": "0x16b84",
+   "pc": -27,
+   "sim": -27,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": true,
+   "dup_vals": [
+    -27,
+    -27
+   ]
+  },
+  {
+   "row": 99,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "owner_cores": [
+    5
+   ],
+   "owner_units": [
+    "subunit5"
+   ],
+   "slice": 11,
+   "write_count": 1,
+   "slices": [
+    11
+   ],
+   "all_owners": [
+    "core5/subunit5/s11"
+   ],
+   "addr": "0x16b86",
+   "pc": -1,
+   "sim": -1,
+   "diff": 0,
+   "abs_diff": 0,
+   "match_le1": true,
+   "duplicate_consistent": null,
+   "dup_vals": null
+  }
+ ],
+ "writes_108": [
+  {
+   "row": 0,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 0,
+   "addr": "0x16ac0",
+   "sim": -4,
+   "pc": -4,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 1,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 0,
+   "addr": "0x16ac2",
+   "sim": 1,
+   "pc": 2,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 9,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 1,
+   "addr": "0x16ad2",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 10,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 1,
+   "addr": "0x16ad4",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 18,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 2,
+   "addr": "0x16ae4",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 19,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 2,
+   "addr": "0x16ae6",
+   "sim": -21,
+   "pc": -21,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 27,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 3,
+   "addr": "0x16af6",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 28,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 3,
+   "addr": "0x16af8",
+   "sim": 301,
+   "pc": 302,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 36,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 4,
+   "addr": "0x16b08",
+   "sim": -30,
+   "pc": -30,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 37,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 4,
+   "addr": "0x16b0a",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 45,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 5,
+   "addr": "0x16b1a",
+   "sim": -29,
+   "pc": -29,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 46,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 5,
+   "addr": "0x16b1c",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 54,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 6,
+   "addr": "0x16b2c",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 55,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 6,
+   "addr": "0x16b2e",
+   "sim": 0,
+   "pc": 0,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 63,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 7,
+   "addr": "0x16b3e",
+   "sim": -3,
+   "pc": -3,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 64,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 7,
+   "addr": "0x16b40",
+   "sim": -2,
+   "pc": -2,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 72,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 8,
+   "addr": "0x16b50",
+   "sim": -26,
+   "pc": -26,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 73,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 8,
+   "addr": "0x16b52",
+   "sim": -28,
+   "pc": -28,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 81,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 9,
+   "addr": "0x16b62",
+   "sim": -3,
+   "pc": -3,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 82,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 9,
+   "addr": "0x16b64",
+   "sim": 0,
+   "pc": 0,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 90,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 10,
+   "addr": "0x16b74",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 91,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 10,
+   "addr": "0x16b76",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 91,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 11,
+   "addr": "0x16b76",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 92,
+   "owner_core": 0,
+   "owner_unit": "unit0-main",
+   "slice": 11,
+   "addr": "0x16b78",
+   "sim": 43,
+   "pc": 44,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 2,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 0,
+   "addr": "0x16ac4",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 3,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 0,
+   "addr": "0x16ac6",
+   "sim": -28,
+   "pc": -28,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 11,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 1,
+   "addr": "0x16ad6",
+   "sim": 172,
+   "pc": 173,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 12,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 1,
+   "addr": "0x16ad8",
+   "sim": -23,
+   "pc": -23,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 20,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 2,
+   "addr": "0x16ae8",
+   "sim": -5,
+   "pc": -5,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 21,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 2,
+   "addr": "0x16aea",
+   "sim": -31,
+   "pc": -31,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 29,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 3,
+   "addr": "0x16afa",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 30,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 3,
+   "addr": "0x16afc",
+   "sim": -26,
+   "pc": -26,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 38,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 4,
+   "addr": "0x16b0c",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 39,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 4,
+   "addr": "0x16b0e",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 47,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 5,
+   "addr": "0x16b1e",
+   "sim": 396,
+   "pc": 397,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 48,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 5,
+   "addr": "0x16b20",
+   "sim": 47,
+   "pc": 48,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 56,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 6,
+   "addr": "0x16b30",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 57,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 6,
+   "addr": "0x16b32",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 65,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 7,
+   "addr": "0x16b42",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 66,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 7,
+   "addr": "0x16b44",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 74,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 8,
+   "addr": "0x16b54",
+   "sim": 13,
+   "pc": 14,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 75,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 8,
+   "addr": "0x16b56",
+   "sim": -26,
+   "pc": -26,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 83,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 9,
+   "addr": "0x16b66",
+   "sim": 0,
+   "pc": 0,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 84,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 9,
+   "addr": "0x16b68",
+   "sim": -19,
+   "pc": -19,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 92,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 10,
+   "addr": "0x16b78",
+   "sim": 43,
+   "pc": 44,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 93,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 10,
+   "addr": "0x16b7a",
+   "sim": -16,
+   "pc": -16,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 93,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 11,
+   "addr": "0x16b7a",
+   "sim": -16,
+   "pc": -16,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 94,
+   "owner_core": 1,
+   "owner_unit": "subunit1",
+   "slice": 11,
+   "addr": "0x16b7c",
+   "sim": 27,
+   "pc": 28,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 4,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 0,
+   "addr": "0x16ac8",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 5,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 0,
+   "addr": "0x16aca",
+   "sim": -30,
+   "pc": -30,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 13,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 1,
+   "addr": "0x16ada",
+   "sim": -20,
+   "pc": -20,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 14,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 1,
+   "addr": "0x16adc",
+   "sim": 220,
+   "pc": 221,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 22,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 2,
+   "addr": "0x16aec",
+   "sim": -23,
+   "pc": -23,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 23,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 2,
+   "addr": "0x16aee",
+   "sim": -29,
+   "pc": -29,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 31,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 3,
+   "addr": "0x16afe",
+   "sim": -19,
+   "pc": -19,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 32,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 3,
+   "addr": "0x16b00",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 40,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 4,
+   "addr": "0x16b10",
+   "sim": -4,
+   "pc": -4,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 41,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 4,
+   "addr": "0x16b12",
+   "sim": 59,
+   "pc": 60,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 49,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 5,
+   "addr": "0x16b22",
+   "sim": 2079,
+   "pc": 2080,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 50,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 5,
+   "addr": "0x16b24",
+   "sim": -39,
+   "pc": -39,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 58,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 6,
+   "addr": "0x16b34",
+   "sim": 44,
+   "pc": 45,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 59,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 6,
+   "addr": "0x16b36",
+   "sim": -18,
+   "pc": -18,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 67,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 7,
+   "addr": "0x16b46",
+   "sim": -7,
+   "pc": -7,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 68,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 7,
+   "addr": "0x16b48",
+   "sim": -9,
+   "pc": -9,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 76,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 8,
+   "addr": "0x16b58",
+   "sim": -4,
+   "pc": -4,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 77,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 8,
+   "addr": "0x16b5a",
+   "sim": -10,
+   "pc": -10,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 85,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 9,
+   "addr": "0x16b6a",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 86,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 9,
+   "addr": "0x16b6c",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 94,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 10,
+   "addr": "0x16b7c",
+   "sim": 27,
+   "pc": 28,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 95,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 10,
+   "addr": "0x16b7e",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 95,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 11,
+   "addr": "0x16b7e",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 96,
+   "owner_core": 2,
+   "owner_unit": "subunit2",
+   "slice": 11,
+   "addr": "0x16b80",
+   "sim": -18,
+   "pc": -18,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 6,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 0,
+   "addr": "0x16acc",
+   "sim": -19,
+   "pc": -19,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 15,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 1,
+   "addr": "0x16ade",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 24,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 2,
+   "addr": "0x16af0",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 33,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 3,
+   "addr": "0x16b02",
+   "sim": 25,
+   "pc": 26,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 42,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 4,
+   "addr": "0x16b14",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 51,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 5,
+   "addr": "0x16b26",
+   "sim": 112,
+   "pc": 113,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 60,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 6,
+   "addr": "0x16b38",
+   "sim": 40,
+   "pc": 41,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 69,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 7,
+   "addr": "0x16b4a",
+   "sim": -21,
+   "pc": -21,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 78,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 8,
+   "addr": "0x16b5c",
+   "sim": -24,
+   "pc": -24,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 87,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 9,
+   "addr": "0x16b6e",
+   "sim": -28,
+   "pc": -28,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 96,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 10,
+   "addr": "0x16b80",
+   "sim": -18,
+   "pc": -18,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 97,
+   "owner_core": 3,
+   "owner_unit": "subunit3",
+   "slice": 11,
+   "addr": "0x16b82",
+   "sim": 288,
+   "pc": 289,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 7,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 0,
+   "addr": "0x16ace",
+   "sim": -31,
+   "pc": -31,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 16,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 1,
+   "addr": "0x16ae0",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 25,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 2,
+   "addr": "0x16af2",
+   "sim": -2,
+   "pc": -3,
+   "diff": -1,
+   "size": 2
+  },
+  {
+   "row": 34,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 3,
+   "addr": "0x16b04",
+   "sim": -26,
+   "pc": -26,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 43,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 4,
+   "addr": "0x16b16",
+   "sim": 0,
+   "pc": 0,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 52,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 5,
+   "addr": "0x16b28",
+   "sim": -21,
+   "pc": -21,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 61,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 6,
+   "addr": "0x16b3a",
+   "sim": -6,
+   "pc": -6,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 70,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 7,
+   "addr": "0x16b4c",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 79,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 8,
+   "addr": "0x16b5e",
+   "sim": -5,
+   "pc": -5,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 88,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 9,
+   "addr": "0x16b70",
+   "sim": -21,
+   "pc": -21,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 97,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 10,
+   "addr": "0x16b82",
+   "sim": 288,
+   "pc": 289,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 98,
+   "owner_core": 4,
+   "owner_unit": "subunit4",
+   "slice": 11,
+   "addr": "0x16b84",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 8,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 0,
+   "addr": "0x16ad0",
+   "sim": -9,
+   "pc": -9,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 17,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 1,
+   "addr": "0x16ae2",
+   "sim": -26,
+   "pc": -26,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 26,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 2,
+   "addr": "0x16af4",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 35,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 3,
+   "addr": "0x16b06",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 44,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 4,
+   "addr": "0x16b18",
+   "sim": -25,
+   "pc": -25,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 53,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 5,
+   "addr": "0x16b2a",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 62,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 6,
+   "addr": "0x16b3c",
+   "sim": 120,
+   "pc": 121,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 71,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 7,
+   "addr": "0x16b4e",
+   "sim": -22,
+   "pc": -22,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 80,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 8,
+   "addr": "0x16b60",
+   "sim": 34,
+   "pc": 35,
+   "diff": 1,
+   "size": 2
+  },
+  {
+   "row": 89,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 9,
+   "addr": "0x16b72",
+   "sim": -3,
+   "pc": -3,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 98,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 10,
+   "addr": "0x16b84",
+   "sim": -27,
+   "pc": -27,
+   "diff": 0,
+   "size": 2
+  },
+  {
+   "row": 99,
+   "owner_core": 5,
+   "owner_unit": "subunit5",
+   "slice": 11,
+   "addr": "0x16b86",
+   "sim": -1,
+   "pc": -1,
+   "diff": 0,
+   "size": 2
+  }
+ ]
+}

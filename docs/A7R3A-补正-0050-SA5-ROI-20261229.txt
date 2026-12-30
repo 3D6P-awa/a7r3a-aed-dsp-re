@@ -1,0 +1,43 @@
+A7R3A Stage74 补正：SA5 header 的 ROI/job 参数（2026-12-29）
+================================================================================
+性质：对 0050 清单 / A7R3A-input-chain-20261229.txt 的一处小补正；不覆盖原报告。
+证据：D=原始字节；C+=解释；U=未知。
+
+1. 我直接读 sync3_sa5_500k.bin 头 0x400 B，发现：
+   - +0x10..0x1f（u16）：[320, 213, 640, 164, 92, 104, 104, 0]
+     * 320,213,640 = b0 w/h/stride
+     * +0x16..+0x1e 五个 u16 = [164, 92, 104, 104, 0] = SA job 的 ROI/box/angle 参数
+     * 紧随 +0x20 之后是 [0xffd0,0, 0x0a00,0x2419, 640,426,1280, ...] = b1 的 w/h/stride 等
+   - sync3_aed_driver.bin +0x2c（u16）=[164, 91, 104, 104]；和 SA5 header 的 y 相差 1。
+   - 结论：**实际 SA job 参数是 SA5 header 的 (164,92,104,104,0)，不是 AedDriver 0x2c 的
+     164,91,104,104**。0050/输入链报告里“文档 y=92 与 dump 的 91 相差 1，应以 dump 的 91 为准”
+     这句话不成立；R3 一号开发者的文档 y=92 与 SA5 header/job 参数一致。
+   - AedDriver 0x2c 是另一个结构/另一阶段的字段（具体语义 U），不能拿它替代 job 参数。
+
+2. 按 job 参数 (centre 164,92; 104×104) 推：
+   - Stage-A crop 171×171；origin = (164-85, 92-85) = (79,7)；
+   - Stage-B 0° box 104 居中，offset=(171-104)//2=33 -> 等效 ROI top-left=(112,40,104×104)。
+   - 这个 crop 用 PIL/corner 与 HW canvas 的相关仍低（per-channel 约 0.045/0.052）；
+     说明“声明 ROI 的 crop”与 HW canvas 不匹配，或 sync3_b0 与 SA5 dump 不是同一帧/同一 execId。
+
+3. 高相关 crop (101,31,106×106)：
+   - 我在 sync3_sa5_500k.bin 全 512000 B 和 AedDriver 256 B 里搜索
+     [154,84,106,106] / [101,31,106,106] / [164,91,104,104]（u16 序列），**全部 0 命中**；
+     SA5 header 只命中 [164,92,104,104]。
+   - 所以 (101,31,106) 不是 SA job 参数，只能作为 **tensor-matched crop**（拟合裁剪）；
+     它解释了 R3 文档 0.9555 的计算口径，但不能证明 AedDriver/job 的实际 ROI。
+   - 仍然需要同 execId/同帧的 b0 + SA5 header/job params + SA5 dump + w0；这是当前唯一能
+     区分“帧不同”与“裁剪公式不同”的做法。
+
+4. 给下一次抓取的补充（不改变已有 dump request 的地址）：
+   - 请务必同时抓 SA5 header 0x400 B（至少 +0x00..+0x40）和 AedDriver 256 B；
+   - 记录 SA5 header +0x16..+0x1e 的 5 个 u16；
+   - 记录 header 中的 b0/b1 w/h/stride 及 score/时间/execId（如有）；
+   - 同一 execId 的 b0、w0、SA5 dump、AedResult 必须配对，禁止跨帧拼接。
+
+5. 影响：
+   - 0050 的 U2（ROI/crop 语义）仍然成立，但“以 91 为准”应改为“SA5 job 参数为 92；
+     AedDriver 0x2c 为 91，语义另 U”。
+   - 这不改变 Stage74 的其它结论（K01 默认 manifest9、0.9555 拟合 crop、x64 corner vs PIL
+     5760/543/9.4% 差异、门禁 blocked）。
+================================================================================

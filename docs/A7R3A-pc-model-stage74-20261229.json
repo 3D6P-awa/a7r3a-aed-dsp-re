@@ -1,0 +1,904 @@
+{
+  "stage": "A7R3A Stage74 Task C frozen PC model",
+  "date": "2026-12-29",
+  "scope": "PC-only static/offline; no camera/firmware load/Flash write/training/package",
+  "evidence": "D=file bytes; C+=host arithmetic with HW dumps; U=unknown",
+  "model_file": "E:\\Agent\\backbone_work\\sa_aed_pc_model_stage74.py",
+  "model_sha256": "406B6CFD41998FB6C40F7A24DBAECA3F731DA1C033FA12D185B7233049F5A7A5",
+  "baseline_proto_file": "E:\\Agent\\另一位R3开发者协助\\文件2\\sa_aed_pc_proto.py",
+  "baseline_proto_sha256": "79341F80751DEDBDDC2389391373AC342CEDD185DAEB7BBDCA9F85280666B67D",
+  "weights_manifest_sha256": "251E9F20EB4DC420C3CD78198C1116EFBBF62B9C09520A2A9DD0C4332BB44D8F",
+  "sync3_aed_driver_roi_halfwords": [
+    164,
+    91,
+    104,
+    104
+  ],
+  "sync3_aed_driver_score_u32_hex": "0x3f7ff600",
+  "cases": [
+    {
+      "name": "sync_b0(corner x64, x32=linspace, K01=manifest9, B64=-)",
+      "method": {
+        "input": "sync_b0.bin",
+        "roi_center": [
+          170,
+          91
+        ],
+        "roi_size": [
+          96,
+          96
+        ],
+        "crop_origin": [
+          122,
+          43
+        ],
+        "warp": "corner_bilinear_hw_x128_floor",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "minus",
+        "roi_source": "sync_meta.json param.roi"
+      },
+      "score_f32_rounded6": 0.9998279809951782,
+      "score_exact": 0.9998278617858887,
+      "acc29": 2272109,
+      "h49": 0,
+      "h50": -9,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -111.0,
+        "max": 11186.0,
+        "mean": 779.8732993197278,
+        "std": 1230.0997805950615,
+        "sha256": "BBD68CC2D1E20E377D39568E6774A5D8865DDF166CBADC23AD132935C1822882"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -52.0,
+        "max": 4800.0,
+        "mean": 351.1595238095238,
+        "std": 703.3023895045192,
+        "sha256": "CF42E64BF67F5C1F109533F72B41E38CFC1DD6FFD29D2CEA020F614FD8A6DA1C"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -4591.0,
+        "max": 12591.0,
+        "mean": 587.3385009765625,
+        "std": 1939.169921875,
+        "sha256": "247F832C745BD1508B8601544B6602C7AF1AD6C9E4C4D1014A2B38DE8728756C"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -767.0,
+        "max": 1348.0,
+        "mean": 42.893333435058594,
+        "std": 177.02215576171875,
+        "sha256": "89A95DA355342B9C4E70EBEE5BFEDD538E6813C57C477FC3C2C6AF135763CE2A"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -35.0,
+        "max": 240.0,
+        "mean": -2.6700000762939453,
+        "std": 47.10096740722656,
+        "sha256": "BC92E16A3492508F48DD1EFF89C95BB727734B8D69C5275CB94982462F1A7B60"
+      },
+      "hardware_reference": {
+        "score": 0.999817,
+        "source": "sync_w0.bin / sync_meta.json",
+        "independent_w0": true,
+        "P1": [
+          154.9933,
+          91.7059
+        ],
+        "P2": [
+          186.2739,
+          91.0983
+        ],
+        "P3": [
+          168.4121,
+          109.457
+        ]
+      },
+      "decoded": {
+        "P1_eye1_xy": [
+          152.38,
+          90.77
+        ],
+        "P2_eye2_xy": [
+          185.23,
+          90.98
+        ],
+        "P3_lmk_xy": [
+          168.94,
+          111.24
+        ],
+        "score": 0.9998279809951782,
+        "angles_deg": [
+          0.45,
+          -0.75,
+          5.84
+        ]
+      },
+      "eye_err_px": 1.8953071759756985
+    },
+    {
+      "name": "sync_b0(legacy PIL x64, x32=linspace, K01=manifest9, B64=+)",
+      "method": {
+        "input": "sync_b0.bin",
+        "roi_center": [
+          170,
+          91
+        ],
+        "roi_size": [
+          96,
+          96
+        ],
+        "crop_origin": [
+          122,
+          43
+        ],
+        "warp": "PIL_bilinear_legacy",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "plus",
+        "roi_source": "sync_meta.json param.roi"
+      },
+      "score_f32_rounded6": 0.9996560215950012,
+      "score_exact": 0.9996558427810669,
+      "acc29": 2090371,
+      "h49": 64,
+      "h50": -10,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -99.0,
+        "max": 12497.0,
+        "mean": 750.7342079689018,
+        "std": 1192.3579652537494,
+        "sha256": "8AA95224991C993B2A7DEF6204D1EED735C2FE6F5844FC94C1A102D46F09EC11"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -43.0,
+        "max": 4833.0,
+        "mean": 364.60340136054424,
+        "std": 711.3386971262333,
+        "sha256": "3CC02835B84C413B6E9A900D44BAC998B2BEADAC65BB4E5449F89F056D2B070E"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -4450.0,
+        "max": 12316.0,
+        "mean": 601.2918701171875,
+        "std": 1950.32275390625,
+        "sha256": "A775C4D85983A1F68FFCF81EAEA97C468A4A2751CE9FD01A8A7DC230352F0557"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -672.0,
+        "max": 1334.0,
+        "mean": 42.55259323120117,
+        "std": 168.59725952148438,
+        "sha256": "779387972283086BFE872C741EFD57E6519B1B3D51C26E4FEDFF431CBBD4249A"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -34.0,
+        "max": 232.0,
+        "mean": -2.049999952316284,
+        "std": 47.455955505371094,
+        "sha256": "B79D5A5A19C9E1BE3A1A50D57DDDAFBFCF6A77D396D4AD4CBEBA775903018004"
+      },
+      "hardware_reference": {
+        "score": 0.999817,
+        "source": "sync_w0.bin / sync_meta.json",
+        "independent_w0": true
+      },
+      "decoded": {
+        "P1_eye1_xy": [
+          152.75,
+          91.16
+        ],
+        "P2_eye2_xy": [
+          185.29,
+          91.11
+        ],
+        "P3_lmk_xy": [
+          168.56,
+          110.87
+        ],
+        "score": 0.9996560215950012,
+        "angles_deg": [
+          -0.08,
+          -1.97,
+          5.49
+        ]
+      },
+      "eye_err_px": 1.5711517210607084
+    },
+    {
+      "name": "sync_b0(corner x64, x32=linspace, K01=manifest9, B64=+)",
+      "method": {
+        "input": "sync_b0.bin",
+        "roi_center": [
+          170,
+          91
+        ],
+        "roi_size": [
+          96,
+          96
+        ],
+        "crop_origin": [
+          122,
+          43
+        ],
+        "warp": "corner_bilinear_hw_x128_floor",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "plus",
+        "roi_source": "sync_meta.json param.roi"
+      },
+      "score_f32_rounded6": 0.9998279809951782,
+      "score_exact": 0.9998278617858887,
+      "acc29": 2272109,
+      "h49": 0,
+      "h50": -9,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -111.0,
+        "max": 11186.0,
+        "mean": 779.8732993197278,
+        "std": 1230.0997805950615,
+        "sha256": "BBD68CC2D1E20E377D39568E6774A5D8865DDF166CBADC23AD132935C1822882"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -52.0,
+        "max": 4800.0,
+        "mean": 351.36462585034013,
+        "std": 703.510336028071,
+        "sha256": "7189DE0DE90FF042997D220092D125344246DE2267BCB327CE4E0DC0866FA1EE"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -4590.0,
+        "max": 12585.0,
+        "mean": 587.2992553710938,
+        "std": 1938.9859619140625,
+        "sha256": "876B08DAEEAAFD0C5A76BFECBAA1F068822F695CCBD2931C0EA1F5D6D2CC23CD"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -767.0,
+        "max": 1348.0,
+        "mean": 42.88666534423828,
+        "std": 176.99610900878906,
+        "sha256": "F4A08B5C159CBDAAA2E97C27DF41C3EBCAD85C69698F0FB45F73D1FE82639571"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -35.0,
+        "max": 240.0,
+        "mean": -2.6700000762939453,
+        "std": 47.10096740722656,
+        "sha256": "BC92E16A3492508F48DD1EFF89C95BB727734B8D69C5275CB94982462F1A7B60"
+      },
+      "hardware_reference": {
+        "score": 0.999817,
+        "source": "sync_w0.bin / sync_meta.json",
+        "independent_w0": true
+      },
+      "decoded": null,
+      "eye_err_px": null
+    },
+    {
+      "name": "sync3_b0(effective crop 101,31,106; corner; x32=linspace; K01=manifest9; B64=-)",
+      "method": {
+        "input": "sync3_b0.bin",
+        "crop_origin": [
+          101,
+          31
+        ],
+        "roi_size": [
+          106,
+          106
+        ],
+        "crop_center": [
+          154,
+          84
+        ],
+        "warp": "corner_bilinear_hw_x128_floor",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "minus",
+        "roi_source": "U: empirically/tensor-matched crop, not AedDriver 0x2c field"
+      },
+      "score_f32_rounded6": 0.9998019933700562,
+      "score_exact": 0.9998018145561218,
+      "acc29": 2235025,
+      "h49": 24,
+      "h50": -10,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -86.0,
+        "max": 9751.0,
+        "mean": 754.9483722060253,
+        "std": 1109.029826079265,
+        "sha256": "F95ACD637AE66CCDE618C99CE25D4F1D77A5A23118888C2FAC6BFEC1B428E03F"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -31.0,
+        "max": 4614.0,
+        "mean": 317.7581632653061,
+        "std": 621.8371823161688,
+        "sha256": "E26C4B8512E75FA118C30D31BCE3375E27CBD5D7078244F77E2B4C7379854DD2"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -3721.0,
+        "max": 9063.0,
+        "mean": 428.8814697265625,
+        "std": 1594.58544921875,
+        "sha256": "80D753510FFC5F84F38F69C82ED3C2D19F9C7C01DAD47C5EFCE71363F761B451"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -634.0,
+        "max": 1239.0,
+        "mean": 45.22148132324219,
+        "std": 189.48690795898438,
+        "sha256": "90D201FBEF9F76CB699BC361E9322F403E0813C44C454917B4ADB97595498285"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -36.0,
+        "max": 219.0,
+        "mean": -5.460000038146973,
+        "std": 40.80108642578125,
+        "sha256": "742FA0FD463E87D23BEBAB430E148E09DBEA257C8B8673FC92BDCFDCA5AC7BE9"
+      },
+      "hardware_reference": {
+        "score": 0.999847412109375,
+        "score_u32_hex": "0x3f7ff600",
+        "source": "sync3_aed_driver.bin offset 0x20 (same sync3 header); R3 overlay reported 0.999847 (no separate w0 file)",
+        "independent_w0": false
+      },
+      "decoded": {
+        "P1_eye1_xy": [
+          187.75,
+          140.54
+        ],
+        "P2_eye2_xy": [
+          222.31,
+          133.43
+        ],
+        "P3_lmk_xy": [
+          209.34,
+          154.32
+        ],
+        "score": 0.9998019933700562,
+        "angles_deg": [
+          -11.98,
+          0.04,
+          2.54
+        ]
+      },
+      "eye_err_px": null
+    },
+    {
+      "name": "sync3_b0(empirical crop 101,31,106; legacy PIL; x32=linspace; K01=manifest9; B64=+) - R3 overlay PC",
+      "method": {
+        "input": "sync3_b0.bin",
+        "crop_origin": [
+          101,
+          31
+        ],
+        "roi_size": [
+          106,
+          106
+        ],
+        "warp": "PIL_bilinear_legacy",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "plus",
+        "roi_source": "reproduces R3 00:09 overlay PC=0.999754"
+      },
+      "score_f32_rounded6": 0.999754011631012,
+      "score_exact": 0.9997535347938538,
+      "acc29": 2177949,
+      "h49": 43,
+      "h50": -11,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -83.0,
+        "max": 8246.0,
+        "mean": 727.6878036929057,
+        "std": 1071.150272680584,
+        "sha256": "D42A0A1B7F95CE85EA03E85C278CA1700FFB47378A6179AE5CFEB7ED4C72CBB1"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -35.0,
+        "max": 5115.0,
+        "mean": 333.1707482993197,
+        "std": 640.4095209461581,
+        "sha256": "D5A1A22CBE77DA85CAB00F75660FE462C54743C2DD74A506E2AC70407F43656B"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -4296.0,
+        "max": 11245.0,
+        "mean": 517.9199829101562,
+        "std": 1816.324462890625,
+        "sha256": "0A86C08E93514AD7D5AA256762EE7ECB49DD495F8954035BCA37E16AC24573C4"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -653.0,
+        "max": 1471.0,
+        "mean": 43.586666107177734,
+        "std": 189.6514129638672,
+        "sha256": "6EC012366BA684AA60D643A4A7F8087789D1BBE94263C6A7FE4467918C84B41B"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -36.0,
+        "max": 228.0,
+        "mean": -4.190000057220459,
+        "std": 43.956275939941406,
+        "sha256": "708624907BFA5F69B7E251F09E0CBCC96001C247CCDCF38567643094065C2517"
+      },
+      "hardware_reference": {
+        "score": 0.999847412109375,
+        "source": "sync3_aed_driver.bin offset 0x20",
+        "independent_w0": false
+      },
+      "decoded": {
+        "P1_eye1_xy": [
+          186.39,
+          140.1
+        ],
+        "P2_eye2_xy": [
+          222.79,
+          132.82
+        ],
+        "P3_lmk_xy": [
+          208.99,
+          153.39
+        ],
+        "score": 0.999754011631012,
+        "angles_deg": [
+          -12.36,
+          0.63,
+          0.65
+        ]
+      },
+      "eye_err_px": null
+    },
+    {
+      "name": "sync3_b0(declared AedDriver ROI centre 164,91 / 104; corner; x32=linspace; K01=manifest9; B64=-)",
+      "method": {
+        "input": "sync3_b0.bin",
+        "roi_center": [
+          164,
+          91
+        ],
+        "roi_size": [
+          104,
+          104
+        ],
+        "crop_origin": [
+          112,
+          39
+        ],
+        "warp": "corner_bilinear_hw_x128_floor",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "minus",
+        "roi_source": "sync3_aed_driver.bin 0x2c halfwords",
+        "note": "poor spatial match vs sync3 HW canvas; do not use as equivalent"
+      },
+      "score_f32_rounded6": 0.9998189806938171,
+      "score_exact": 0.9998194575309753,
+      "acc29": 2259438,
+      "h49": -2,
+      "h50": -9,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -88.0,
+        "max": 8430.0,
+        "mean": 751.0329203109816,
+        "std": 1080.1498203320173,
+        "sha256": "60C732CD6FD0B0EF55ED6CA050CFB7F3B8BCC62AD453C6AC497526D7B7E2C7F1"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -34.0,
+        "max": 4689.0,
+        "mean": 315.83809523809526,
+        "std": 616.1466913125636,
+        "sha256": "516AC04D6662FB334F8E51BAD2B9AF633E280F1931BB4A0E862AD258A154B94C"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -2846.0,
+        "max": 11046.0,
+        "mean": 383.5859375,
+        "std": 1563.7332763671875,
+        "sha256": "9956AB61A445C635EE5A0097C45A55056953DDB791255969D72CD873841E2FB9"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -608.0,
+        "max": 2240.0,
+        "mean": 39.93851852416992,
+        "std": 211.26434326171875,
+        "sha256": "E084784F2E54524E5FC6EE4AA904723DD5E4AD5617CA8D857448ABC981884E45"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -36.0,
+        "max": 222.0,
+        "mean": -6.320000171661377,
+        "std": 35.914310455322266,
+        "sha256": "F0A390D59C07595F0494BD08044FB141E801CF4B11861F04D074BF92EF126E0A"
+      },
+      "hardware_reference": {
+        "score": 0.999847412109375,
+        "source": "sync3_aed_driver.bin offset 0x20",
+        "independent_w0": false
+      },
+      "decoded": {
+        "P1_eye1_xy": [
+          188.15,
+          139.27
+        ],
+        "P2_eye2_xy": [
+          223.2,
+          133.89
+        ],
+        "P3_lmk_xy": [
+          208.67,
+          155.0
+        ],
+        "score": 0.9998189806938171,
+        "angles_deg": [
+          -9.45,
+          0.08,
+          2.21
+        ]
+      },
+      "eye_err_px": null
+    },
+    {
+      "name": "sync3_b0(empirical crop 101,31,106; corner; x32=avg2; K01=manifest9; B64=-)",
+      "method": {
+        "input": "sync3_b0.bin",
+        "crop_origin": [
+          101,
+          31
+        ],
+        "roi_size": [
+          106,
+          106
+        ],
+        "warp": "corner_bilinear_hw_x128_floor",
+        "x32_mode": "avg2",
+        "k01_policy": "manifest9",
+        "b64_rounding": "minus",
+        "roi_source": "empirical/tensor-matched crop"
+      },
+      "score_f32_rounded6": 0.9997550249099731,
+      "score_exact": 0.999755322933197,
+      "acc29": 2179857,
+      "h49": 44,
+      "h50": -10,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -87.0,
+        "max": 10574.0,
+        "mean": 755.2091836734694,
+        "std": 1110.6870432047324,
+        "sha256": "52DE795E532685512D39023545D435A40E109C8CCF9400E83BD88BC57A335030"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -32.0,
+        "max": 4711.0,
+        "mean": 317.5700680272109,
+        "std": 623.8929680375169,
+        "sha256": "F4A0826D18FFB7BD3ED00EAD27FBCDE0C8AFF3FAD3790406B58D397C4C41A5DC"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -3658.0,
+        "max": 9081.0,
+        "mean": 430.607421875,
+        "std": 1598.72119140625,
+        "sha256": "195A46F920D98D76AF7948B16CDE163444EA626589059F31B1E3B1ED3AB0DC9F"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -619.0,
+        "max": 1293.0,
+        "mean": 45.80592727661133,
+        "std": 192.20545959472656,
+        "sha256": "27C4313DB2AF66F27B7899BEE5342402471742E653BA5DA1C71F81711E83AC96"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -36.0,
+        "max": 215.0,
+        "mean": -5.269999980926514,
+        "std": 40.939674377441406,
+        "sha256": "2CA4D1E1C2D058A7E8C6A03CC50CED49991BC5FCAD2B8C5225C971E37465BF19"
+      },
+      "hardware_reference": {
+        "score": 0.999847412109375,
+        "source": "sync3_aed_driver.bin offset 0x20",
+        "independent_w0": false
+      },
+      "decoded": null,
+      "eye_err_px": null
+    },
+    {
+      "name": "aed_b0_roi.png(non-cat 80x80; corner; x32=linspace; K01=manifest9; B64=-)",
+      "method": {
+        "input": "aed_b0_roi.png (also equals aed_b0_320x213_s640.bin crop x=176,y=110,80x80)",
+        "roi_size": [
+          80,
+          80
+        ],
+        "warp": "corner_bilinear_hw_x128_floor",
+        "x32_mode": "linspace",
+        "k01_policy": "manifest9",
+        "b64_rounding": "minus",
+        "roi_source": "PNG is exact crop at (176,110) of aed_b0_320x213_s640.bin"
+      },
+      "score_f32_rounded6": 0.0,
+      "score_exact": 1.7212299294189215e-12,
+      "acc29": -7100952,
+      "h49": 3241,
+      "h50": -73,
+      "f42": {
+        "shape": [
+          42,
+          14,
+          14
+        ],
+        "dtype": "int16",
+        "min": -163.0,
+        "max": 7890.0,
+        "mean": 710.9425413022352,
+        "std": 1061.6566722237083,
+        "sha256": "6D67308D128FA005E2AB37CF6727BABD1D9C844D2E427817DB8EC5F93BB7778D"
+      },
+      "f60": {
+        "shape": [
+          60,
+          7,
+          7
+        ],
+        "dtype": "int16",
+        "min": -90.0,
+        "max": 5234.0,
+        "mean": 290.9204081632653,
+        "std": 623.1538277061832,
+        "sha256": "F598348681569B15C7C44291AFB6D6C1FF3DC04063FFE78A35B19D6CD1B00E05"
+      },
+      "feat_pre": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -2013.0,
+        "max": 6550.0,
+        "mean": 252.65481567382812,
+        "std": 1132.2352294921875,
+        "sha256": "E5624E2CFD873F7FA44D6924B48FAD3F56499B9294900C7BC618A0A1020F291D"
+      },
+      "feat_se": {
+        "shape": [
+          150,
+          3,
+          3
+        ],
+        "dtype": "float32",
+        "min": -6461.0,
+        "max": 8200.0,
+        "mean": 60.79407501220703,
+        "std": 901.1196899414062,
+        "sha256": "8469F155237D92412F35A1ACFF25FAA11F3ABFF89840FA2967D2669893441F08"
+      },
+      "hidden100": {
+        "shape": [
+          100
+        ],
+        "dtype": "float32",
+        "min": -73.0,
+        "max": 3241.0,
+        "mean": 48.27000045776367,
+        "std": 340.5494079589844,
+        "sha256": "E3DB6DBD5637D0408B1CABC89044793284D2CEBC97DBF2EAE9E89E2E9A7A1444"
+      },
+      "hardware_reference": {
+        "score": 0.000748,
+        "source": "R3 report / 00:09 overlay (no independent w0 file)",
+        "independent_w0": false
+      },
+      "decoded": null,
+      "eye_err_px": null
+    }
+  ],
+  "notes": [
+    "sync_b0 w0 score 0.999817 is an independent hardware result; sync3_b0 0.999847 comes from the sync3_aed_driver.bin header at +0x20 (0x3f7ff600) and has no separate w0 file.",
+    "The 106x106 crop at (101,31) reproduces the R3 0.9555 / per-channel 0.882..0.932 canvas metric and R3 PC score 0.999754, but it is not the AedDriver 0x2c ROI (164,91,104,104). The real crop/ROI semantics remain U.",
+    "Corner-warp x64 with x128 is the hardware convention; for 106/64 non-dyadic ratios the exact lsb/trunc convention is U (floor is the documented Stage74 choice).",
+    "K01=manifest9 is empirically supported by the hardware f42 and sync_b0 scores; the static B64 8-read-slot result under an assumed identity staging map is a conflict recorded as U. b64_stream8 is retained only as sensitivity.",
+    "score matching is not same-execId tensor equivalence. N1 x32 producer and same-execId b0/ROI/SA5 capture remain U."
+  ]
+}

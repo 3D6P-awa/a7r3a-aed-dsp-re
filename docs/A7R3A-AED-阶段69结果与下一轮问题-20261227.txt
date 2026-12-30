@@ -1,0 +1,361 @@
+A7R3A AED Stage69 结果、修正与下一轮问题
+日期：2026-12-27
+用途：供其他AI续推；本文件只汇总当前主线结果、未闭问题和下一步优先级，不写撤回历史流水账
+
+====================================================================
+0. 目标、当前状态与门禁
+====================================================================
+
+最终目标：
+  做出能在 A7R3A 上稳定工作的原生 bird-only sa_aed.bin 替换包。
+路线：替换底座（已通）→ 完整原生前向 → 原生 bird-only QAT → RAM-only 上机 A/B/A。
+
+当前门禁：
+  NATIVE_TRAINING_BLOCKED_U；端到端 INCOMPLETE_U；未训练；无最终包。
+  未连相机、未写Flash、未生成候选.bin。
+  目标原版：1,080,708B；MD5 4c22de8c53b0a77f63e843bd7675f401
+  SHA-256 a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d
+
+当前主结构假设：
+  5×(60ch×7×7，补齐8列)
+  → B：1×1 conv 60→12（W[60..63]=0）
+  → A：5×5 valid conv 12→30（3×3有效+第4列padding）
+  → 5分支拼接150×3×3=1350
+  → stage11 3×3 GAP（sum9×0x0E39≈2/9，输出150）  [强候选]
+  → SE候选：record18 150→15，record19 15→150，sigmoid gate  [权重装载强证据，计算未确认]
+  → stage14 D gate应用                                      [未确认]
+  → 去第4列padding：1800→1350
+  → record20/21 1350→100
+  → x[100] → 7FC头 → 12输出
+
+主线建议：
+  A：PC侧尾段定点参考模型，不依赖F模拟器跑通；
+  B：输入生产者与批量读取接口；
+  冻结：stage13 F循环、pe_exec状态保留、24个st.h（除非SE/record20追踪到）。
+
+====================================================================
+1. Stage69 已确认/新推进的事实
+====================================================================
+
+1.1 DMA描述符（D-static + 方向U）
+  共取出11条24B描述符：5条序言 + D1–D4 + 低页record18/19。
+  描述符格式：
+    desc[0]=r4&mask（H0:源）
+    desc[1]=0xc0000000|r5（H0:带tag目标）
+    desc[2]=desc[3]=(r6-1)<<16
+    desc[4]=1
+    desc[5]=0x40000000
+  比较结果：
+    - 序言内部仅word0(源)变化，word1–5完全相同：
+      源 0x5000/0xd000/0xf000/0x11000/0x13000；word1=0xc0016000；
+      word2=word3=0x1a3f0000，len=0x1a40。
+    - D1–D4仅word0/1变化：
+      D1 0x16030→0xc000b020
+      D2 0x4000→0xc0016030
+      D3 0x5000→0xc0016030
+      D4 0x6000→0xc0016030
+      word2=word3=0x0a8b0000，len=0x0a8c(2700)。
+    - word4/5恒1/0x40000000；24B中找不到unit/page/rotate/step字段。
+
+  方向争议：
+    H0（word0=源,word1=目标）：
+      与record18/19低页描述符、codebook helper一致；
+      但序言5条全写0x16000、D2–D4全写0x16030，普通覆盖只留最后一个，显得冗余。
+    H1（word1=源,word0=目标）：
+      序言变成0x16000→0x5000/d000/f000/11000/13000的广播/fan-out；
+      D1–D4变成0xB020→0x16030→0x4000/5000/6000的完整链，语义更自洽；
+      但与record18/19/codebook helper的word0=source冲突。
+  结论：H0/H1是当前首要分歧；在未裁决前不要做record18/19零化实验（可能落在错误缓冲）。
+
+  低页record18/19描述符：
+    E前：desc0=0x5382b978(record18 data VA)，desc1=0x0000b170，len=0x12bf0000→4800B；
+         构造写0x538052f8/302/304/306 + 0x53804a40/4a4a，提交0x53804a70等。
+    F前：desc0=0x5382cb48(record19 data VA)，desc1=0x0000b298，len同4800B。
+    record18实际span4560B，若连续拷贝会多读240B；record19 span恰4800B。
+
+1.2 GAP/hidden/gate地址重定位（D-static + C+/U）
+  stage11 raw 槽：
+    slot c=0xB170+8c；unit0槽0–24(B170..B230)，unit1 25–49(B238..B300)，
+    unit2 50–74(B300..B3C8)，unit3 75–99(B3C8..B490)，
+    unit4 100–124(B490..B558)，unit5 125–149(B558..B618)；
+    150次写覆盖[0xB170,0xB61A)，步距跨度到0xB620。
+  packed GAP150：
+    主F压缩循环 ld.sh [r3]; st.h [r2]; r2+=2; r3+=8；
+    目标0xB040..0xB16C（150个连续int16）。
+
+  重要修正：
+    - 0xB170不是E时的GAP有效数据；E前record18权重DMA把0xB170起4800B覆盖
+      [0xB170,0xC430)，所以B170是record18权重缓冲（raw GAP槽被覆盖）。
+    - 0xB298不是hidden15；F前record19权重DMA把0xB298起4800B覆盖
+      [0xB298,0xC558)，所以B298是record19权重缓冲。
+    - hidden15候选改到0xB020..0xB03E（30B live，32B窗）；E r6/F r6/D r7均指向它；
+      是否由E真正写入15值仍U。
+    - F预激活150候选：0xB040..0xB298（150个int16，stride4，最后读B294）；
+      F r5=B040；post-F sigmoid循环把B298当结束地址。
+    - gate150候选：0xBAB0+8c，150次st.h写[0xBAB0,0xBF5A)，步距跨度到0xBF60；
+      D stack arg [A1F8]=0xBAB0。
+    - E实参 r5=0,r6=0xB020,r7=0xB040,stack/r10=0xB170；
+      F实参 r5=0xB040,r6=0xB020,r7=0xB298。
+
+1.3 unit5环移已闭合（D/C+）
+  所有unit的B按unit编号环移：
+    unit u 起始行 p=u，起始行偏移 u*0x3c0；
+    输出112B块基址依次C520/C600/C6E0/C7C0/C8A0/C980；
+    写起点=块基址+u*0x10。
+  表：
+    unit0: input5000,p0,out C520,write C520
+    unit1: D000,p1,out C600,write C610（回绕）
+    unit2: F000,p2,out C6E0,write C700
+    unit3: 11000,p3,out C7C0,write C7F0
+    unit4: 13000,p4,out C8A0,write C8E0
+    unit5: 16000,p5,out C980,write C9D0（56次写回绕到C9CE）
+  unit5 B：
+    R5/R10=0x172c0=0x16000+5*0x3c0，R11=0x16000，块基址0xC980，写起点0xC9D0。
+    写序索引38/40地址C9AC/C9B0；规范化块内地址索引=(u*8+write_order) mod56，
+    u5 order38→addr_idx22，order40→24，与unit0效果完全一致。
+    →unit5 B异常已闭合；输出38/40只是行环移的写序表现，不是特殊单元。
+  unit5 A：
+    entry0x9044，R5=0x16800（第6DMA源），R10起始0x12bc0推进；不使用B的行环移。
+    x-0x16800=0x2C0=352 int16=6×56+16；
+    覆盖第6通道16..55(40)、第7通道56、第8通道0..3(4)=100 int16=50u32，
+    与x早期50字全部影响A输出一致。
+
+1.4 SE C1–C3（关键：SE仍未确认）
+  S1权重装载：强证据（D/C+）
+    - 标量在E前/F前构造并提交低页24B描述符，把record18拷贝到0xB170、record19到0xB298，
+      长度4800B；完整submit/wake/ack序列在io_events step38914–38943/39387–39416。
+    - E/F调用参数A1DC=B170/A1E8=B298与DMA目标吻合。
+  C1：E/F实际读取覆盖全部有效元素 —— 否（可见路径）
+    - public E：42次外部读全在0x0..0xfc；0合法外部store；没有B020/B040/B170/B298访问。
+    - public F：循环只读[0]/[4]；条件lmem_dir=1退出后仅36读0x0..0x22；
+      没有任何B020/B040/B170/B298访问。
+    - F真循环读覆盖仍U；公共模型下F没有自然到达8/9等分析。
+  C2：门控函数 —— 部分
+    - post-F标量确有150元sigmoid循环0x53804548..0x5380453e：
+      从0xB040+4i读至B298，exp范围缩减/多项式/倒数/限幅/×0x49000000，
+      写0xBAB0+8i至0xBF60；150次；不是LUT。
+    - 但B040输入是否来自F/record19未证。
+  C3：stage14 D有1350次特征×门控乘法 —— 否
+    - public D：67c、57读、2写(addr0=1)；fallback_ia：52c、46读，仅多读A210/A214，不读BAB0；
+    - 乘法lane上界仅66（32次smuad+2次mul），远少于1350次；
+    - D只2个addr0 store。
+  record19分6片：
+    - 25×16×2=0x320算术成立；但F units1–5 handler都读相同A1E0/E4/E8，
+      没有每unit +0x320偏移；分片模型未证。
+  结论：SE候选强（权重装载已证），但实际E/F读取、循环和D乘法未闭；
+        E可能只是参数/描述符构造，真正SE可能由未建模硬件任务/WFI侧执行。
+        当前状态：SE_CANDIDATE_NOT_CONFIRMED_U。
+
+1.5 B/A舍入（C+，硅U）
+  B/A重建epilogue均为 a>=0 ? -half : +half（正数减半、负数加半），
+  与round-half-away-from-zero相反。
+  S=0,M=0x10000：
+    B=31（标准对称舍入应32）；A=63（应64）；
+    S=-9..+9（M=10000）B/A均为31/63，标准为32/64，恒差-1 LSB。
+  B最接近零偏差：S=1024,M=0→0（标准1）；A同理S=512附近差1。
+  add_shr只为q后的负支(neg*0x999a+0x10000)>>17；pre-shift的±half是显式sub/add+predicate，
+  不是add_shr歧义。
+  GAP：S=+9→2，S=-9→-3，S=-5→-2，S=+5→1，S=0→0；正负不对称已确认。
+  0x999a/2^17=0.300003确为B/A负支leaky ReLU；record20/SE epilogue未证有0x999a；
+  post-F标量循环是sigmoid，不是leaky ReLU。
+  若硅predicate极性与模型相反，B/A输出会系统性偏差1 LSB；需硅判别。
+  （阈值候选：B零和M=0x10000实测31 vs32；A63 vs64。）
+
+1.6 record配对与覆盖图（D/C+）
+  标量descriptor实际读取trace（非相邻配对）：
+    Stage1 B：rec16→rec0（初始化读0..37后只额外选16、0）
+    Stage2 B：(27,37)
+    Stage3 B：(1,2)
+    Stage4 B：(3,4)
+    Stage5 B：(5,6)
+    Stage6 A：(7,8)
+    Stage7 A：(9,10)
+    Stage8 A：(11,12)
+    Stage9 A：(13,14)
+    Stage10 A：(15,17)
+    Stage12 E：18
+    Stage13 F：19
+    Stage14 D：不读record
+    Stage15 G：每轮(20,21)
+  即B权重/偏置配对并非相邻编号；Stage1 B用(16,0)；Stage2(27,37)。
+  所有ptr_word唯一命中且与data_offset→VA映射一致。
+  N6覆盖：
+    文件1,080,708B；header+8 overlay并集99.11%；
+    N6 overlay [0x65080,0xE6810)；window[0x65400,0xD6300)；
+    scalar payload[0xD6300,0xDAD60)；PE codebook[0xDAD60,0xDC248)；
+    尾部未解释0xDC248..0xE6810=42,440B；
+    window内未解释5段：0x65400..0x69D30(18,736B)、0x69D90..0x69DFC(108B)、
+    0x69E34..0x6AE90(4,188B)、0x6BF30..0x6C158(552B)、0xD62C0..0xD6300(64B)，共23,648B。
+    这些段可能是内联代码/字面量/对齐，不声称空；覆盖图不证明无前层。
+
+1.7 独立PC侧参考模型（Stage69）
+  文件：E:\Agent\a7r3a-research\af-next\liveview-stage69\stage69_ref.py
+  纯Python，直接读原版权重/记录；不依赖F模拟器/代理网络。
+  已验证可运行前缀：
+    5×6720B输入→B→A→GAP150。
+    B模型：
+      12通道=6unit×2 calls；channel c=2u+call；
+      B权重/rowscale按配对：
+        branch0(16,0)、branch1(27,37)、branch2(1,2)、branch3(3,4)、branch4(5,6)；
+      行pass p=u,u+1,...mod7；输出canonical p*8+j，pad lane7；
+      B epilogue=Stage54公式。
+    A模型：
+      30通道=6unit×5 wrapper rows；channel=5u+i；
+      A权重/偏置按配对：
+        b0(7,8),b1(9,10),b2(11,12),b3(13,14),b4(15,17)；
+      输入12×56 int16，workspace480(5 live/8)；
+      A epilogue=Stage55公式。
+    GAP：
+      150个12元块，取[0,1,2,4,5,6,8,9,10]；
+      S×0x0E39 ±0x2000 >>14，clamp → packed150。
+  对拍结果：
+    - B unit0 calls1–10：10/10，与PE模型+Stage54一致；
+    - unit5 B环移：通过，写序38/40=canonical22/24；
+    - A随机权重/输入/scale：20/20 vs Stage55；
+    - A真实PE fixture：2/2（1265c）；
+    - GAP随机+边界：50/50 vs Stage59；
+    - 五输入prefix：5×6720B合成→B/A/GAP150。
+  阻断：
+    forward_validated_prefix返回 se=None,gate150=None,gated1350=None,x100=None,fc=None；
+    se_candidate只是线性算术候选，标U；
+    gate_compress_candidate只做去第4列几何压缩，默认不乘gate；
+    rec20_dot_candidate只给s32点积+bias候选；
+    fc_candidate只闭合fc22/24/26的整数公式；fc29 value=None（标度未闭）。
+
+1.8 record20行调度（重要修正）
+  record20窗口：
+    12窗：
+      t0 0–8
+      t1 9–17
+      t2 18–26
+      t3 27–35
+      t4 36–44
+      t5 45–53
+      t6 54–62
+      t7 63–71
+      t8 72–80
+      t9 81–89
+      t10 90–98
+      t11 91–99
+    →合计108行次，100唯一行；91–98在t=10/11各出现一次；
+      “100行各一次”不成立。
+  A208/A20C交替：
+    偶数t：(0x10120,0x16BA0)
+    奇数t：(0xA210,0x16B88)
+  换算：0xA210+9×2704=0x10120；0x10120+9×2704=0x16030；
+    9行窗口的两组ping-pong缓冲地址自洽。
+  重复行可能是重准备/不同缓冲组，不等于重复累加；但若训练/校验要求exactly-once，
+  必须重新解释9行窗口的ping-pong/覆盖语义，或修正训练schedule。
+
+1.9 x[100]与writer
+  用合成前缀经候选record20（100行）得到候选x100；
+  在B/A/GAP/压缩/record20行的可见缓冲中搜不到该100值窗口；
+  N6窗口内0x16AC0字面量4处（stage15 1处+FC 3组字面量），0x16B88字面量3处；
+  真实名义链x读576次、x写0；
+  D1–D4止于0x16ABC，距x4B；G外部store0；
+  序言DMA数值范围覆盖x但方向/路由U。
+  x真实写者仍U；候选值不能称硅x100。
+
+1.10 输入源支线
+  /usr/sabin全扫（85个.bin，58个SABIN成功解析）：
+    只有sa_aed.bin对齐字面量同时含0x1a3f0000与0xc0016000，且64B内相邻；
+    精确24B序言描述符静态模式0命中（运行期构造，符合预期）。
+  五张B权重record0/1/3/5/27两两不同（SHA/sum_abs/逐元素比较均不同）；
+    不是共享/重复候选框权重。
+  CP AedDriver 5×12B描述符：字段DMM addr,w,h,stride，有资源地址但不是SA源地址/长度，无length。
+  12B resource ref {addr,handle,type}；GetPrcMemory→type0x30700；SharePrcMemory→DMM Open RPC；PreAlloc→4槽池。
+  Sequence链资源句柄是逻辑handle；AedDriver→60B IDT msg(client0xb047e)只含3×12B描述符+28B ROI。
+  CP批量读SA内存：39个SA accessor只有控制/状态/ID/3×4-word mailbox；无地址/长度/bulk口；
+    DDL 0x41/0x44只状态；/proc|sysfs|ioctl无dump。
+  E0+0x5000 UYVY vs SA0x5000仍U，不先等同。
+
+====================================================================
+2. 第三轮计划中哪些被证实、哪些需校正
+====================================================================
+
+已证实/采用：
+  - 指针间距三等式（rec19-rec18=0x11D0；rec20-rec19=0x12C0；rec21-rec20=0x42040）正确。
+  - unit5 B的R5=0x172c0=0x16000+5×960、p=5,6,0..4环移解释成立；
+    输出38/40是写序，规范化块内为22/24。其他unit起始行=unit id。
+  - unit5 A R5=0x16800，x覆盖第6通道16..55/第7全/第8前4，解释全部50字影响12输出。
+  - A→record20需去掉第4列：150×3×4=1800→150×3×3=1350，gated压缩假设成立。
+  - B/A ±half极性确为潜在1 LSB误差；S=0,M=0x10000 B31/A63 vs标准32/64。
+  - 0x999a负支斜率0.3为leaky ReLU；record20/SE未证出现。
+  - SE仍是强假设，非确认；C1/C2/C3未全部满足。
+
+需要校正：
+  - GAP/hidden重叠问题：B170/B298是record18/19的DMA目标，不是GAP/hidden；
+    hidden15候选改B020；packed GAP在B040..B16C；gate候选BAB0+8i。
+  - DMA同目标不是“描述符有隐藏unit/page字段”：24B无剩余字段；
+    方向H0/H1是分歧，H1广播/fan-out更自洽但与低页/codebook H0冲突；需隔离DMA方向探针。
+  - record20不是100行各一次，而是12窗108行次、100唯一；91–98重复。
+    exactly-once假设不成立。
+  - SE的E/F/D可见模型不能执行SE：E无外部store；F无权重读；D乘法lane最多66。
+    SE可能由未建模硬件任务/WFI执行，或record18/19只传递参数未真正计算。
+  - stage11舍入已确认正负不对称（+9→2,-9→-3），不是向零截断。
+
+====================================================================
+3. 下一步最高优先级（建议顺序）
+====================================================================
+
+P0-1 DMA方向H0/H1裁决
+  - 24B描述符无隐藏字段；用隔离RAM-only DMA方向哨兵探针（源/目标各放不同哨兵，
+    看哪一端被写/保持），需用户明确同意；
+  - 在方向未定前不要做record18/19零化（可能落在错误缓冲）。
+  - 静态继续查硬件文档/descriptor主设备/地址表；H0/H1必须客观裁决。
+
+P0-2 SE真实数据流
+  - E的150→15输出机制：E无外部store，可能是硬件task/WFI执行或依赖未建模ABI；
+  - F自然循环/权重读取B298/B040证明；
+  - D的1350次gate乘法是否存在？若D只有66乘法lane，SE可能由另一硬件引擎完成；
+  - post-F标量sigmoid循环（B040→BAB0+8i）是强候选，但输入源未证；
+  - C1/C2/C3全部满足前，SE保持候选；不要把隐藏15=B020当已确认。
+
+P0-3 B/A硅舍入判定
+  - 零和M=0x10000判别B31/A63 vs32/64；
+  - 核对该硅predicate极性与add_shr；极低成本可区分1 LSB偏移风险。
+
+P0-4 record20/21尾段算子
+  - 9行窗口ping-pong与108行次/100唯一语义；
+  - record20 1350权重布局/点积/bias/epilogue/量化；
+  - 去第4列padding压缩：c×12+y×4+x→c×9+y×3+x；
+  - 100输出到x[100]的真实writer（候选值反搜失败；D1–D4不到x；G无store）。
+
+P0-5 x writer与FC29标度
+  - x真实写者仍U；FC29 value=None，需补标度；
+  - 候选x100不在已知缓冲中找到，不能作为硅输出。
+
+P0-6 输入源/批量读
+  - 五张B权重不同，输入可能是五种特征/尺度而非候选框；
+  - 只有sa_aed有descriptor字面量；CP AedDriver字段无SA源地址/长度；
+  - CP accessors无bulk读；先找只读采集路径/硬件DMA方向；
+  - E0+0x5000 vs SA0x5000未翻译，不能等同。
+
+====================================================================
+4. 当前参考模型与文件
+====================================================================
+
+已验证可运行前缀：
+  5×6720B → B(60→12) → A(12→30,5×5) → GAP150。
+  对拍：B10/10、unit5 B环移、A20/20+2/2、GAP50/50。
+阻断：
+  SE/gate/gated1350/x100/FC未闭；fc29无值。
+参考模型：
+  E:\Agent\a7r3a-research\af-next\liveview-stage69\stage69_ref.py
+报告/数据：
+  E:\Agent\a7r3a-research\af-next\liveview-stage69\report.md
+  ...\work-notes\dma69.json,gap69.json,se69.json,rounding69.json,records69.json,input_source69.json,xfc69.json,ref69.json
+
+====================================================================
+5. 一页结论
+====================================================================
+
+Stage69把B/A/GAP独立参考模型跑通并对拍，把unit5异常解释为全unit环移，把GAP/hidden/gate地址重定位，
+并把record18/19权重装载（DMA到B170/B298）证据加强。但同时：
+  - DMA方向H0/H1未决，24B无隐藏字段；
+  - SE的E/F/D可见路径无法执行150→15/15→150/1350乘法，SE仍候选；
+  - record20是108行次/100唯一，不是exactly-once；
+  - B/A舍入有系统性-1 LSB风险，需硅零和判别；
+  - x真实writer未闭，参考模型候选x100在已知缓冲中搜不到。
+因此完整原生前向仍未闭合，训练门禁保持阻断；下一步优先DMA方向、SE真实数据流、B/A舍入硅判别、
+record20算子和x writer。

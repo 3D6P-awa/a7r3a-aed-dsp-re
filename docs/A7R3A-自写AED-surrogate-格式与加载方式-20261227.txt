@@ -1,0 +1,163 @@
+A7R3A“自写/自训 AED”（surrogate）格式与加载方式说明
+====================================================================
+日期：2026-12-27
+对象：本项目在 native-aed-20261225 训练并打包、且实际挂载测试过的
+      surrogate “自写 AED”候选，不是原版 sa_aed.bin，也不是 record0 启发式候选。
+范围：离线核对既有训练产物、上传日志、恢复日志；本次未连接相机、未写 Flash。
+
+2026-12-27 再更正：
+  若“自写 AED”指运行后狗眼、猫眼等动物眼 AF 消失的那次，实际对象是
+  zero5x5 自写异值副本 sa_aed_zero5x5.bin，不是本文件的 surrogate。
+  详见：E:\Agent\A7R3A-自写AED-格式加载与实测现象-20261227.txt
+  本文件只保留“自训 surrogate”的记录；其两次实测现象均为
+  鸟眼不识别、狗眼正常、人脸/人眼正常，与“狗眼、猫眼消失”不一致。
+
+一、直接回答
+--------------------------------------------------------------------
+1. 文件格式：
+   它仍然是 Sony SABIN 容器格式的 sa_aed.bin 同布局文件，不是 ONNX、
+   TFLite、PyTorch 文件，也不是裸内存镜像。
+   文件头与原版相同：magic 0x91130AAA，version 5，tag SA_AED__0x0C，
+   大小 1,080,708 B，前 512 B 容器头与原版逐字节一致。
+
+2. 制作方式：
+   它不是重新写了一套相机可执行程序，而是用本项目 aed_tool / AedTemplate
+   在原版 SABIN 骨架上回填我们自己训练后的权重记录。
+   代码、描述表、头部、其它记录和 padding 均未改；
+   自训 surrogate 实际改的是 16 条参数张量记录（不是全部 26 条）。
+
+3. 加载到内存还是写 Flash：
+   RAM-only。先上传到相机 /tmp_bt/sa_aed.bin（tmpfs，内存文件系统），
+   再用 bind mount 覆盖 /usr/sabin/sa_aed.bin；相机读到的是内存中的候选。
+   没有写 /usr 原文件，没有写 Flash。
+   测试结束 umount 后 /usr/sabin/sa_aed.bin 的 MD5 恢复为原版
+   4c22de8c53b0a77f63e843bd7675f401。
+
+一句话：
+   “自写 AED”是沿用原版 SABIN 容器布局、只替换我们训练出的权重记录的
+   sa_aed.bin 候选；测试时用 tmpfs + bind mount 做 RAM-only 替换，不写 Flash。
+
+二、实际加载过的“自写 AED”是哪些文件
+--------------------------------------------------------------------
+工作区和设备日志能确认，2026-12-26 实际加载过两次自训 surrogate：
+
+1. 第一次（全量 CUB 代理模型）
+   文件：
+     E:\Agent\af-train-data\native-aed-20261225\training\
+     cub_eye_qat_soft_all\surrogate_real_eye_coord_unverified.bin
+   大小：1,080,708 B
+   MD5：3b4c15bf92f80151f48956567fdb6da1
+   SHA-256：ef7a9cd8961209680bdd51e7c63505da68bd20fb6344c29492e8c6ffc0746059
+   改动：146,989 B，全部在声明的参数记录内；改动张量 16 条：
+     conv5_b0..b4.weight/bias、conv3.weight/bias、r22.weight、r23.bias、
+     r29.weight、r30.bias
+   记录：upload_and_mount_surrogate_all.txt
+         surrogate_all_after_test_check.txt
+         surrogate_all_diagnostic.md
+   用户观察（该记录）：人脸、人眼正常；鸟眼没有识别；狗眼未报告异常。
+   状态：SURROGATE_ONLY_NOT_HARDWARE_READY（12 通道代理输入，不是原生输入）。
+
+2. 第二次（带负样本增强）
+   文件：
+     E:\Agent\af-train-data\native-aed-20261225\training\
+     cub_eye_qat_neg_aug\surrogate_real_eye_neg_unverified.bin
+   大小：1,080,708 B
+   MD5：7fd067d9384cad03617e7b14a9de164d
+   SHA-256：6d4676e33a3d73949b631a88783274c4801d2cad54b42732308218907a648e95
+   改动：149,567 B，全部在声明的参数记录内；改动张量 16 条：
+     conv5_b0..b4.weight/bias、conv3.weight/bias、r22.weight、r23.bias、
+     r29.weight、r30.bias
+   记录：upload_and_mount_neg_aug_surrogate_direct_test.txt
+         neg_aug_surrogate_direct_test_check.txt
+   用户现象“运行后狗眼、猫眼消失”目前没有对应的独立诊断 md；
+   从时间线看，它更可能对应 2026-12-26 12:21 这次 neg_aug direct test，
+   但工作区没有把该观察写入正式记录，需按用户复盘确认。
+   该模型训练报告摘要：正样本 6069/负样本 3200；仍是代理输入，
+   状态 SURROGATE_ONLY_NOT_HARDWARE_READY。
+
+说明：还有 smoke_qat、all56、coord 等 surrogate 产物，但它们是离线训练
+候选，没有找到对应实机挂载日志，不应算入“之前实际加载过”的名单。
+
+三、RAM-only 的直接日志证据
+--------------------------------------------------------------------
+以全量 surrogate 的 upload_and_mount_surrogate_all.txt 为例：
+  - busybox mount -t tmpfs -o size=16m tmpfs /tmp_bt
+    → MOUNT_TMPFS_RC_0
+  - 上传后 /tmp_bt/sa_aed.bin 大小 1,080,708，MD5 3b4c15bf...
+  - chown 57285:1000、chmod 644、touch -t 202103230000
+  - mkdir + mount -o bind /tmp_bt/sa_aed.bin /usr/sabin/sa_aed.bin
+    → BIND_RC_0
+  - /proc/mounts 出现：
+    tmpfs /usr/sabin/sa_aed.bin tmpfs rw,relatime,size=16384k 0 0
+  - 测试后运行：
+    busybox md5sum /usr/sabin/sa_aed.bin
+    → 3b4c15bf92f80151f48956567fdb6da1（挂载点看到候选）
+    busybox ls -lu /tmp_bt/sa_aed.bin
+    → atime 1970-01-01 00:02（证明文件被读取过）；
+      mtime 仍为 2021-03-23（不是上传时新时间）。
+    busybox umount /usr/sabin/sa_aed.bin → UM1_RC_0
+    busybox umount /tmp_bt → UM2_RC_0
+    busybox grep -F sa_aed /proc/mounts → POST_GREP_RC_1（无挂载）
+    busybox md5sum /usr/sabin/sa_aed.bin
+    → 4c22de8c53b0a77f63e843bd7675f401（原版 MD5 恢复）
+
+neg_aug direct test 的日志同样包含 tmpfs 挂载、候选 MD5
+7fd067d9384cad03617e7b14a9de164d、bind mount、卸载后原版 MD5 恢复的步骤。
+
+四、重要的格式/校验缺口（必须保留，不可省略）
+--------------------------------------------------------------------
+1. 这两个自训候选不是“校验完全合法”的 SABIN 容器。
+   用现有解析器 parse_sabin_container 检查：
+   - 原版：SUM32 stored 0x76dff6bc = computed 0x76dff6bc，PASS。
+   - surrogate_all：stored 0x76dff6bc，computed 0x52c3c643，FAIL。
+   - surrogate_neg_aug：stored 0x76dff6bc，computed 0x5ef9d1f7，FAIL。
+   - 现有 record0 启发式候选同样为 FAIL（stored 仍为原版值）。
+   原因是 aed_tool.py / AedTemplate 只复制原版模板并回填参数记录，
+   不更新容器 SUM32 校验字段。
+
+2. 因此当前证据边界是：
+   - “文件被相机读取”（atime 变化）成立；
+   - “相机端加载器接受并真正执行了更新后的权重”没有被校验字段和
+     直接中间层证据证明；
+   - 之前用 atime 证明“已被读取”是有效的，但不能单凭 atime 就说
+     “SA-DSP 已成功加载并执行该候选”。
+   若要继续做权重组包，应在不改动任何其它语义的前提下，先明确
+   SUM32 字段的覆盖范围、算法与相机端是否校验，再决定是否更新校验和。
+
+五、与其它“AED 文件”的区别
+--------------------------------------------------------------------
+- 原版 sa_aed.bin：SA_AED__0x0C，1,080,708 B，MD5 4c22de8c...，目标基线。
+- record0 ± FC30 启发式候选：同尺寸 SABIN 布局，但改 record0 等
+  allowlist 之外的记录，是诊断包，不是最终合规包。
+- surrogate 自写/自训 AED：同尺寸 SABIN 布局，只回填我们训练的
+  16 条参数张量记录，是“自写权重包”，状态仍为代理模型，不可当原生
+  bird-only 最终包。
+- bird_small.onnx / clean_192.onnx 等：桌面/教师/代理模型，输入
+  192×192 RGB，不是相机 sa_aed.bin，不能直接放入 /usr/sabin。
+
+六、当前状态
+--------------------------------------------------------------------
+  格式：Sony SABIN 容器布局（SA_AED__0x0C，magic 0x91130AAA，version 5）
+  制作：原版骨架 + 本项目 QAT 训练权重（只回填参数记录）
+  实际加载：tmpfs + bind mount，RAM-only
+  Flash 写入：无；卸载后原版 MD5 4c22de8c53b0a77f63e843bd7675f401 已复核
+  自训候选状态：SURROGATE_ONLY_NOT_HARDWARE_READY
+  新增缺口：这些候选的 SUM32 校验字段沿用原版，当前解析器判 FAIL；
+            需后续核查相机加载器是否校验以及如何重算
+  最终 bird-only 包：尚未生成
+  当前门禁：NATIVE_TRAINING_BLOCKED_U
+
+七、引用文件
+--------------------------------------------------------------------
+- E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin
+- E:\Agent\af-train-data\native-aed-20261225\training\cub_eye_qat_soft_all\surrogate_real_eye_coord_unverified.bin
+- E:\Agent\af-train-data\native-aed-20261225\training\cub_eye_qat_neg_aug\surrogate_real_eye_neg_unverified.bin
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_surrogate_all.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\surrogate_all_after_test_check.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\surrogate_all_diagnostic.md
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_neg_aug_surrogate_direct_test.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\neg_aug_surrogate_direct_test_check.txt
+- E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_payload.py
+- E:\Agent\a7r3a-research\af-next\native-aed-20261225\tools\aed_tool.py
+- E:\Agent\a7r3a-research\af-next\native-aed-20261225\reports\negative_training_result.md
+- E:\Agent\a7r3a-research\af-next\liveview-stage64\third_party\prism\tools\research\zima_dsp_isa.py

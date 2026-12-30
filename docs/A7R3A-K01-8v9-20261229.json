@@ -1,0 +1,999 @@
+{
+  "stage": "A7R3A Stage74 Task A K01 8v9",
+  "date": "2026-12-29",
+  "scope": "PC-only; no camera/firmware load/Flash write/training/package",
+  "firmware_sha256": "A3E0D18DEA450B1FAF49ACE7CBA0BA1EB1CD3F118B88D21E076438B584A2E93D",
+  "manifest_op3": {
+    "ptr_va": "0x530069b0",
+    "blob_file_off": "0x49a30",
+    "blob_sha256": "2EE772EAB6BCC1653CC7FF66CF1729B91EBD94C54CF59293CCDB70BE30FDA6D1",
+    "blob_equals_firmware_slice": true,
+    "dims": [
+      4,
+      3,
+      1,
+      18
+    ],
+    "slot_stats": [
+      {
+        "slot": 0,
+        "sum_abs_all_ch": 25384,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 1,
+        "sum_abs_all_ch": 35717,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 2,
+        "sum_abs_all_ch": 27276,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 3,
+        "sum_abs_all_ch": 0,
+        "nonzero_ch": 0
+      },
+      {
+        "slot": 4,
+        "sum_abs_all_ch": 27421,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 5,
+        "sum_abs_all_ch": 55406,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 6,
+        "sum_abs_all_ch": 36617,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 7,
+        "sum_abs_all_ch": 0,
+        "nonzero_ch": 0
+      },
+      {
+        "slot": 8,
+        "sum_abs_all_ch": 32094,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 9,
+        "sum_abs_all_ch": 25900,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 10,
+        "sum_abs_all_ch": 23286,
+        "nonzero_ch": 18
+      },
+      {
+        "slot": 11,
+        "sum_abs_all_ch": 0,
+        "nonzero_ch": 0
+      }
+    ],
+    "K01_slot": 1,
+    "K01_sum_abs": 35717,
+    "K01_max_abs": 6206
+  },
+  "b64_stream_static": {
+    "stream_va": "0x53000b64",
+    "codebook_file_offset": "0x58050",
+    "codebook_bundles": 106,
+    "weight_bias_reads": [
+      {
+        "word": 19,
+        "pc": "0x53000bb0",
+        "text": "M1:ld.sh [R1][O]",
+        "role": "bias",
+        "byte_offset": null
+      },
+      {
+        "word": 21,
+        "pc": "0x53000bb8",
+        "text": "M1:ld.sh [R2][I]",
+        "role": "weight",
+        "byte_offset": 4,
+        "note": "R2 resolved to base+4 by m12 scalar capture"
+      },
+      {
+        "word": 22,
+        "pc": "0x53000bbc",
+        "text": "M1:ld.sh [R5+imm_a][I]",
+        "role": "weight",
+        "byte_offset": 20
+      },
+      {
+        "word": 28,
+        "pc": "0x53000bd4",
+        "text": "M1:ld.sh [R5+imm_a][I]",
+        "role": "weight",
+        "byte_offset": 8
+      },
+      {
+        "word": 33,
+        "pc": "0x53000be8",
+        "text": "M1:ld.sh [R5+imm_a][I]",
+        "role": "weight",
+        "byte_offset": 10
+      },
+      {
+        "word": 38,
+        "pc": "0x53000bfc",
+        "text": "M1:ld.sh [R5+imm_a][I]",
+        "role": "weight",
+        "byte_offset": 12
+      },
+      {
+        "word": 43,
+        "pc": "0x53000c10",
+        "text": "M1:ld.sh [R5][O]",
+        "role": "weight",
+        "byte_offset": 0
+      },
+      {
+        "word": 44,
+        "pc": "0x53000c14",
+        "text": "M1:ld.sh [R5+imm_a][I]",
+        "role": "weight",
+        "byte_offset": 18
+      },
+      {
+        "word": 48,
+        "pc": "0x53000c24",
+        "text": "M1:ld.sh [R5+imm_a][I]",
+        "role": "weight",
+        "byte_offset": 16
+      }
+    ],
+    "weight_byte_offsets": [
+      0,
+      4,
+      8,
+      10,
+      12,
+      16,
+      18,
+      20
+    ],
+    "bias_reads": [
+      {
+        "word": 19,
+        "pc": "0x53000bb0",
+        "text": "M1:ld.sh [R1][O]",
+        "role": "bias",
+        "byte_offset": null
+      }
+    ],
+    "missing_byte_offsets_in_24B_channel_block": [
+      2,
+      6,
+      14,
+      22
+    ],
+    "missing_slots_in_12_i16_block": [
+      1,
+      3,
+      7,
+      11
+    ],
+    "note": "Under assumed identity manifest->0x5800 staging, slot1(K01) is not read. Staging alias translation is U in m2/m12."
+  },
+  "other_depthwise_static": {
+    "N2_op2_stream": "0x5180017c",
+    "N5_op1_op9_stream": "0x53000038",
+    "N2_engineB_memory_ops_first50": [
+      {
+        "word": 11,
+        "pc": "0x518001a8",
+        "ops": [
+          {
+            "unit": "M1",
+            "text": "M1:set_ptr0 R2[O]"
+          }
+        ]
+      },
+      {
+        "word": 12,
+        "pc": "0x518001ac",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr0=R0][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh_init [ptr1=R1][I]"
+          }
+        ]
+      },
+      {
+        "word": 13,
+        "pc": "0x518001b0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr1=R3][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 14,
+        "pc": "0x518001b4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr2=R2][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 15,
+        "pc": "0x518001b8",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 16,
+        "pc": "0x518001bc",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 17,
+        "pc": "0x518001c0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 19,
+        "pc": "0x518001c8",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:set_ptr3 R11[O]"
+          }
+        ]
+      },
+      {
+        "word": 20,
+        "pc": "0x518001cc",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 21,
+        "pc": "0x518001d0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 22,
+        "pc": "0x518001d4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:set_ptr1 R3[O]"
+          }
+        ]
+      },
+      {
+        "word": 25,
+        "pc": "0x518001e0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 26,
+        "pc": "0x518001e4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 27,
+        "pc": "0x518001e8",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          }
+        ]
+      },
+      {
+        "word": 30,
+        "pc": "0x518001f4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 31,
+        "pc": "0x518001f8",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 39,
+        "pc": "0x51800218",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr0=R2][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 40,
+        "pc": "0x5180021c",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr1=R3][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 41,
+        "pc": "0x51800220",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr2=R0][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 42,
+        "pc": "0x51800224",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 43,
+        "pc": "0x51800228",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 44,
+        "pc": "0x5180022c",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      }
+    ],
+    "N5_engineB_memory_ops_first50": [
+      {
+        "word": 11,
+        "pc": "0x53000064",
+        "ops": [
+          {
+            "unit": "M1",
+            "text": "M1:set_ptr0 R2[O]"
+          }
+        ]
+      },
+      {
+        "word": 12,
+        "pc": "0x53000068",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr0=R0][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh_init [ptr1=R1][I]"
+          }
+        ]
+      },
+      {
+        "word": 13,
+        "pc": "0x5300006c",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr1=R3][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 14,
+        "pc": "0x53000070",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr2=R2][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 15,
+        "pc": "0x53000074",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 16,
+        "pc": "0x53000078",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 17,
+        "pc": "0x5300007c",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 19,
+        "pc": "0x53000084",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:set_ptr3 R11[O]"
+          }
+        ]
+      },
+      {
+        "word": 20,
+        "pc": "0x53000088",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 21,
+        "pc": "0x5300008c",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 22,
+        "pc": "0x53000090",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:set_ptr1 R3[O]"
+          }
+        ]
+      },
+      {
+        "word": 25,
+        "pc": "0x5300009c",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 26,
+        "pc": "0x530000a0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 27,
+        "pc": "0x530000a4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          }
+        ]
+      },
+      {
+        "word": 30,
+        "pc": "0x530000b0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 31,
+        "pc": "0x530000b4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          }
+        ]
+      },
+      {
+        "word": 39,
+        "pc": "0x530000d4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr0=R2][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 40,
+        "pc": "0x530000d8",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr1=R3][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 41,
+        "pc": "0x530000dc",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh_init [ptr2=R0][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.2uh [ptr1+imm_a][O]"
+          }
+        ]
+      },
+      {
+        "word": 42,
+        "pc": "0x530000e0",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr0+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 43,
+        "pc": "0x530000e4",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr1+=4][O]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      },
+      {
+        "word": 44,
+        "pc": "0x530000e8",
+        "ops": [
+          {
+            "unit": "M0",
+            "text": "M0:ld.2uh [ptr2+=4][I]"
+          },
+          {
+            "unit": "M1",
+            "text": "M1:ld.sh [ptr1+=imm_a][I]"
+          }
+        ]
+      }
+    ],
+    "verdict": "Generic EngineB streams use three 8-byte row blocks; m6 read-order proof covers all 9 real taps (+0,+2,+4,+8,+a,+c,+10,+12,+14), skips only the zero pad column. No K01 drop is present in these streams."
+  },
+  "hardware_hw_score": {
+    "sync3_aed_driver_offset_0x20": 0.999847412109375,
+    "u32_hex": "0x3f7ff600",
+    "source": "sync3_aed_driver.bin header (same sync3 capture; no separate w0 file)"
+  },
+  "true_f42_stage74": {
+    "manifest9_plus": {
+      "score": 0.9998469948768616,
+      "score_exact": 0.9998470544815063,
+      "acc29": 2303061,
+      "h49": 0,
+      "h50": -10
+    },
+    "manifest9_minus": {
+      "score": 0.9998469948768616,
+      "score_exact": 0.9998470544815063,
+      "acc29": 2303061,
+      "h49": 0,
+      "h50": -10
+    },
+    "b64_stream8_minus": {
+      "score": 0.4047259986400604,
+      "score_exact": 0.4047263264656067,
+      "acc29": -101190,
+      "h49": 848,
+      "h50": -14
+    },
+    "b64_stream8_plus": {
+      "score": 0.3970069885253906,
+      "score_exact": 0.3970067799091339,
+      "acc29": -109599,
+      "h49": 851,
+      "h50": -14
+    }
+  },
+  "single_tap_drop_sweep": {
+    "drop_ky0_kx0": {
+      "slot": 0,
+      "score": 0.9304159879684448,
+      "acc29": 679764,
+      "h49": 575
+    },
+    "drop_ky0_kx1": {
+      "slot": 1,
+      "score": 0.4047259986400604,
+      "acc29": -101190,
+      "h49": 848
+    },
+    "drop_ky0_kx2": {
+      "slot": 2,
+      "score": 0.9998660087585449,
+      "acc29": 2337503,
+      "h49": -1
+    },
+    "drop_ky1_kx0": {
+      "slot": 4,
+      "score": 0.9949659705162048,
+      "acc29": 1385812,
+      "h49": 325
+    },
+    "drop_ky1_kx1": {
+      "slot": 5,
+      "score": 1.9999999949504854e-06,
+      "acc29": -3483117,
+      "h49": 1993
+    },
+    "drop_ky1_kx2": {
+      "slot": 6,
+      "score": 0.9095730185508728,
+      "acc29": 605123,
+      "h49": 613
+    },
+    "drop_ky2_kx0": {
+      "slot": 8,
+      "score": 0.9997959733009338,
+      "acc29": 2226929,
+      "h49": 26
+    },
+    "drop_ky2_kx1": {
+      "slot": 9,
+      "score": 0.9975969791412354,
+      "acc29": 1580369,
+      "h49": 254
+    },
+    "drop_ky2_kx2": {
+      "slot": 10,
+      "score": 0.9992190003395081,
+      "acc29": 1875463,
+      "h49": 151
+    }
+  },
+  "base_shift_sweep_read8": [
+    {
+      "delta_i16": -4,
+      "selected_slots": [
+        8,
+        10,
+        0,
+        1,
+        2,
+        4,
+        5,
+        6
+      ],
+      "score": 0.4811750054359436
+    },
+    {
+      "delta_i16": -3,
+      "selected_slots": [
+        9,
+        11,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "score": 0.0
+    },
+    {
+      "delta_i16": -2,
+      "selected_slots": [
+        10,
+        0,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8
+      ],
+      "score": 0.0
+    },
+    {
+      "delta_i16": -1,
+      "selected_slots": [
+        11,
+        1,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9
+      ],
+      "score": 0.0
+    },
+    {
+      "delta_i16": 0,
+      "selected_slots": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10
+      ],
+      "score": 0.4047259986400604
+    },
+    {
+      "delta_i16": 1,
+      "selected_slots": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11
+      ],
+      "score": 0.005754000041633844
+    },
+    {
+      "delta_i16": 2,
+      "selected_slots": [
+        2,
+        4,
+        6,
+        7,
+        8,
+        10,
+        11,
+        0
+      ],
+      "score": 0.0
+    },
+    {
+      "delta_i16": 3,
+      "selected_slots": [
+        3,
+        5,
+        7,
+        8,
+        9,
+        11,
+        0,
+        1
+      ],
+      "score": 0.0
+    },
+    {
+      "delta_i16": 4,
+      "selected_slots": [
+        4,
+        6,
+        8,
+        9,
+        10,
+        0,
+        1,
+        2
+      ],
+      "score": 0.0
+    }
+  ],
+  "sync_b0_full_chain_sensitivity": {
+    "manifest9_score": 0.9998279809951782,
+    "manifest9_acc29": 2272109,
+    "b64_stream8_score": 0.8553500175476074,
+    "b64_stream8_acc29": 465880,
+    "hardware_w0_score": 0.999817
+  },
+  "N2_op2_K01_sensitivity": {
+    "full9": {
+      "mean_corr": 0.93963,
+      "mae": 233.447
+    },
+    "drop_K01": {
+      "mean_corr": 0.895776,
+      "mae": 339.714
+    }
+  },
+  "N5_op1_op9_K01_sensitivity": {
+    "op1_full9": 0.9998469948768616,
+    "op1_drop_K01": 0.9997429847717285,
+    "op9_drop_K01": 0.9906299710273743
+  },
+  "conclusion": {
+    "effective_kernel": "manifest 9-tap (C+; hardware-supported)",
+    "retraction": "The old m2/m12 conclusion that hardware op3 is 8-tap and PC must zero K01 is withdrawn as a hardware fact. It is a static/simulator read-set result under an assumed identity staging map.",
+    "opposing_measurements_explained": "9-tap is evaluated with the full manifest weights on the true hardware f42 and matches the hardware N6 score; 8-tap zeroes K01 and collapses the score. The static B64 stream reads only 8 staged offsets if manifest order is copied linearly, but the runtime 0x5800 staging/PE-local alias is not captured/proven; the missing 9th-tap path is U.",
+    "evidence_levels": {
+      "manifest_blob_equals_firmware": "D",
+      "B64_static_read_offsets_8": "D-static (codebook decode)",
+      "9tap_matches_hw_f42": "C+ (host model + hardware f42/score)",
+      "8tap_collapses": "C+",
+      "exact_runtime_staging_mapping": "U",
+      "other_depthwise_no_shared_drop": "D-static + C+ sensitivity"
+    },
+    "minimum_experiments": [
+      "Same execId: dump core0 PE-local 0x5800..0x5848 after op3 staging (and worker aliases if possible), plus AedDriver job param; check whether slot1 K01 is at +2 and whether bytes are reordered/compacted.",
+      "If local staging cannot be dumped, a separately-approved on-camera K01-only impulse/controlled weight check (NOT part of this task) or PE weight-read trace is required.",
+      "Keep manifest 9-tap as the PC reference until the staging mapping is proven; do not zero K01 to chase a score."
+    ],
+    "training_gate": "NATIVE_TRAINING_BLOCKED_U / INCOMPLETE_U"
+  }
+}

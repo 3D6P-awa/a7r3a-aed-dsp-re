@@ -1,0 +1,131 @@
+A7R3A Stage72 Task A: N6 5x5分支 feat_pre 六核/PC 逐值审计
+==============================================================================
+日期: 2026-12-28    标签: C+（宿主 PE 模拟；非硅上实测）
+范围: 仅 PC 离线；未连相机、未加载/挂载固件、未写 Flash、未训练。
+未重做 G/SE/loader/hidden49 写者；本报告止步于 feat_pre (150x3x3)。
+
+0. 结论
+------------------------------------------------------------------------------
+六核 1x1 (stage1..5) 与 5x5 (stage6..10) 全部 210 次实际 PE 流执行完成：
+  B层: 5 branch x 12 calls = 60；A层: 5 branch x 30 calls = 150。
+按 Stage69 C+ 的 B/A 流 epilogue（a>=0 减 half、a<0 加 half）对拍:
+  B层有效 2940/2940 + pad 420/420 exact；A层有效 1350/1350 + pad 450/450 exact；
+  端到端 feat_pre 1350/1350 与 PC BA-stream 修正模型精确相等。
+与现有 PC feat_pre（pe_epilogue_fixed，正支加 half）相比:
+  B层 valid: exact=1586/2940, diff1=1354, diff>1=0, max=1；
+  A层 valid: exact=534/1350, diff1=816, diff>1=0, max=1；
+  端到端 exact=527/1350，diff1=531，diff>1=292，max|diff|=5。
+  首差: branch0 ch0 (全局ch0, y=0,x=1) PE=2195 PC=2199 delta=-4。
+  => 根因是 B/A epilogue 的 compare/select 舍入极性（每层 ±1 LSB）；B层
+     ±1 经 5x5 卷积及后级 epilogue 传播后，端到端可放大到 max 5 LSB。
+     不是通道顺序/地址/卷积 tap/bias/量化 q/clip/Leaky 公式或六核分片错误。
+
+1. 结构、权重与地址核对（D/C+）
+------------------------------------------------------------------------------
+每分支: 1x1 conv 60->12 (op pair), 5x5 valid conv 12->30 (op pair)。
+stage1..5 = 分支0..4 的 1x1；stage6..10 = 分支0..4 的 5x5。
+branch   ops_1x1      ops_5x5       B_h_base   A_preSE_base
+     0    0/16        7/8        0x0C520    0x0A210
+     1   27/37        9/10       0x0BFE0    0x0A4E0
+     2    1/2        11/12       0x0BAA0    0x0A7B0
+     3    3/4        13/14       0x0B560    0x0AA80
+     4    5/6        15/17       0x0B020    0x0AD50
+权重: 1x1 raw (12,64) 每输出ch一行64 int16（前60有效）；
+      5x5 raw (30,12,5,8) 每ch=12x5x8=480 int16，每kx行前5有效、后3零；
+      PC 5x5 / A workspace 使用相同 480-halfword 排列。
+bias: 每 call 写入 LMEM[0xc8]=s16(bias_raw)*0x100（Stage54/69 rowscale 公式）；
+      T3 零态快照未装载 bias，故 0xc8 原为0，本轮按真实 bias 注入。
+1x1 输出 h: channel-major 12 x 56 int16 (7行x8列，x=7 pad)。
+5x5 输出: 30ch x 12 slots (3行x4列，valid9=0,1,2,4,5,6,8,9,10)。
+六核分工: B层 unit u 处理 ch=2u,2u+1 (2 calls/core/branch);
+          A层 unit u 处理 ch=5u..5u+4 (5 calls/core/branch)。
+B层每核覆盖: core0 0-1, core1 2-3, core2 4-5, core3 6-7, core4 8-9, core5 10-11。
+A层每核覆盖: core0 0-4, core1 5-9, core2 10-14, core3 15-19, core4 20-24, core5 25-29。
+地址核对(逐 call assert): B块基址=B_BASE[b]+u*0xE0+ci*0x70，A通道基址=A_BASE[b]+ch*0x18；
+与 T3 stage6..10 写址表一致，每分支 B=12x56、A=30x12 槽全覆盖。
+两者全局均为 branch-major 顺序，无额外置换；A层写址覆盖每分支
+0x2D0 B (30ch x 12 x2B)。输入 f60 HWC 7x8x60 (x=7=0) 在六核窗口广播；
+unit u 的 B 流带行环移/写回绕，但规范化输出块与 PC 通道序一致。
+
+2. 分分支、分层逐值表（actual PE calls 注入真实 f60/h/weights/bias）
+------------------------------------------------------------------------------
+branch layer  shape        core覆盖             PC值/摘要           PE值/摘要           PE vs PC_ref          PE vs BA_formula   evidence
+     0   1x1  [12, 7, 7]  u=ch//2,2ch/core        [-4853, 7414] mean=-254.8   [-4852, 7413] mean=-254.9   exact=308/588 ±1=280 max=1  exact=672/672 pad=True   C+ PE
+     1   1x1  [12, 7, 7]  u=ch//2,2ch/core        [-4158, 8394] mean=-245.0   [-4158, 8393] mean=-245.0   exact=278/588 ±1=310 max=1  exact=672/672 pad=True   C+ PE
+     2   1x1  [12, 7, 7]  u=ch//2,2ch/core        [-3209, 6775] mean=-428.3   [-3208, 6774] mean=-428.2   exact=325/588 ±1=263 max=1  exact=672/672 pad=True   C+ PE
+     3   1x1  [12, 7, 7]  u=ch//2,2ch/core        [-4838, 7964] mean=-301.6   [-4837, 7963] mean=-301.6   exact=325/588 ±1=263 max=1  exact=672/672 pad=True   C+ PE
+     4   1x1  [12, 7, 7]  u=ch//2,2ch/core        [-3812, 6899] mean=-565.2   [-3812, 6898] mean=-565.1   exact=350/588 ±1=238 max=1  exact=672/672 pad=True   C+ PE
+     0   5x5  [30, 3, 3]  u=ch//5,5ch/core        [-2103, 9079] mean=543.1   [-2103, 9078] mean=542.8   exact=104/270 ±1=166 max=1  exact=360/360 pad=True   C+ PE
+     1   5x5  [30, 3, 3]  u=ch//5,5ch/core        [-3145, 8688] mean=473.3   [-3144, 8687] mean=473.0   exact=114/270 ±1=156 max=1  exact=360/360 pad=True   C+ PE
+     2   5x5  [30, 3, 3]  u=ch//5,5ch/core        [-1436, 7620] mean=679.7   [-1436, 7619] mean=679.4   exact=94/270 ±1=176 max=1  exact=360/360 pad=True   C+ PE
+     3   5x5  [30, 3, 3]  u=ch//5,5ch/core        [-3917, 8863] mean=540.6   [-3917, 8862] mean=540.2   exact=104/270 ±1=166 max=1  exact=360/360 pad=True   C+ PE
+     4   5x5  [30, 3, 3]  u=ch//5,5ch/core        [-2434, 7077] mean=222.2   [-2434, 7076] mean=221.9   exact=118/270 ±1=152 max=1  exact=360/360 pad=True   C+ PE
+
+注: B层 PC_ref 是 p.run_conv 的 valid 7x7 (12x7x7=588/branch)，BA_formula 是 56槽(672/branch)含x=7 pad；
+    A层 PC_ref 是从该 PE-B h 重算的 30x3x3 (270/branch)，BA_formula 是12槽(360/branch)含x=3 pad。
+汇总(valid): B层 PE vs PC_ref exact=1586/2940, ±1=1354, >1=0; A层 PE vs PC_ref exact=534/1350, ±1=816, >1=0。
+BA_stream公式对拍: B层 3360/3360 槽 exact，A层 1800/1800 槽 exact。
+层内首差: B层 branch0 ch0 y=0 x=0 PE=-35 PC=-36 delta=1；A层 branch0 ch0 y=0 x=1 PE=2195 PC=2196 delta=-1。
+
+3. 端到端 feat_pre (150x3x3=1350) 对拍
+------------------------------------------------------------------------------
+版本                      range                 mean       std      nonzero
+PC_ref (当前Stage71)       [-3919, 9082]          491.915 1685.797    1350
+PC_BA_stream (C+)        [-3917, 9078]          491.465 1684.911    1350
+六核实际PE流                  [-3917, 9078]          491.465 1684.911    1350
+
+对照结果:
+  PE vs PC_ref      : exact=527/1350, diff1=531, diff>1=292, max=5, hist={'-5': 4, '-4': 30, '-3': 78, '-2': 168, '-1': 226, '0': 527, '1': 305, '2': 12}
+  PE vs PC_BA_stream: exact=1350/1350, diff1=0, max=0
+  PC_BA vs PC_ref   : exact=527/1350, diff1=531, diff>1=292, max=5
+  range/均值影响: PC_ref [-3919, 9082] mean=491.915 -> PE/BA [-3917, 9078] mean=491.465；min变化=+2, max变化=-4, mean变化=-0.450。
+  PE vs PC_ref 首差: 全局ch0 (branch0 ch0) y=0 x=1 PE=2195 PC=2199 delta=-4
+各分支 PE vs PC_ref:
+  branch0: exact=90/270 diff1=104 diff>1=76 max=5 mean_delta=-0.585
+  branch1: exact=101/270 diff1=99 diff>1=70 max=5 mean_delta=-0.519
+  branch2: exact=124/270 diff1=121 diff>1=25 max=5 mean_delta=-0.189
+  branch3: exact=102/270 diff1=106 diff>1=62 max=5 mean_delta=-0.530
+  branch4: exact=110/270 diff1=101 diff>1=59 max=4 mean_delta=-0.426
+
+4. 差异定位与 C+ 修正模型
+------------------------------------------------------------------------------
+在相同输入/权重/bias/地址下，PE 与 PC 的差异只出现在 B/A epilogue 的
+有符号舍入极性: 当前 PC p.pe_epilogue_fixed 使用 a>=0:+half, a<0:-half；
+Stage69/实际 PE 流使用 a>=0:-half, a<0:+half。
+修正模型（C+；与六核 PE 流逐值一致）:
+  1x1 B: a=s32(dot60 + s16(bias)*0x100); b=s32(a+(-0x400 if a>=0 else +0x400));
+         X=clamp(b,-0x04000000,0x03FFF800); q=X>>11;
+         Y=q if q>=0 else (q*0x999A+0x10000)>>17。
+  5x5 A: a=s32(dot300 + s16(bias)*0x100); b=s32(a+(-0x200 if a>=0 else +0x200));
+         X=clamp(b,-0x02000000,0x01FFFC00); q=X>>10;
+         Y=q if q>=0 else (q*0x999A+0x10000)>>17。
+证据等级: 这是宿主 PE 流/Stage69 参考的 C+ 语义；不是硅上确认。
+Stage71 相机 P0/P1/P2 只确认 G/op20 正支为 +half；B/A 的极性仍需单独硅测，
+本轮不把 C+ 的 B/A 符号选择冒充硬件已证，也不改动 PC G/op20 正支。
+
+5. 证据等级与限制
+------------------------------------------------------------------------------
+D: manifest 权重/偏置形状、T3 地址/写址、Stage54/69 的 LMEM[0xc8] 与 B/A 参数、
+   现有 sync_feat_pre.npy/Stage71 基线、T3 六核 stage1..10 调用表。
+C+: 本轮 210 次实际宿主 PE 流（B 60 + A 150）+ 6 核快照/码本 + 逐值对拍。
+U: 硅上 B/A compare/select 极性；真实硬件物理落点/时序；真机 feat_pre 内容。
+    本报告只证明宿主 PE 模型在给定 f60 下与 PC BA-stream 修正模型一致，
+    不能宣布真机或真机 feat_pre 已一致；未重做 G/SE/loader/hidden49 写者。
+
+6. 旧/新文件哈希（SHA256）
+------------------------------------------------------------------------------
+64DB157462D06BF0EE4C8793A6FCBFE3CDEEB1D56D2C86F26843B17207398CC0  另一位R3开发者协助\live_aed_dumps\sync_b0.bin
+AD4EB6767BFC1630EB018FF20A1416EB38D4A6C8496AE35685F416D0325AE49B  backbone_work\sync_feat_pre.npy
+25985CCCF1FB6C4FBF4B426796380C513D2D0684058327458A628776DE025CA3  backbone_work\featpre_snapshots.pkl
+8751770358031B9D977C78C0D722956DB9F66ED92A27403664E242A01966B017  A7R3A-hidden100-golden-20261228.json
+44BFED6C813E6E95637A15F1C6481FB6600B8CB51B85DD4772897762DD3F2463  A7R3A-G-positivefix-hidden100-20261228.json
+24C32A4D77B52A6F75C83951B483E3D1D9650B2B27E940DCA2CE16C06DF73CDF  backbone_work\positivefix_backup_20261228\pe_core68.py.orig
+9B060AB3651131760A46C27F9F074D7D490E1E3F58DDC0A5A5547C7D5FE28D4A  a7r3a-research\af-next\liveview-stage68\work-notes\pe_core68.py
+
+产物:
+  backbone_work/capture_featpre_snapshots.py
+  backbone_work/featpre_snapshots.pkl
+  backbone_work/run_n6_featpre_audit.py
+  backbone_work/n6_featpre_audit_result.json
+  E:\Agent\A7R3A-N6-5x5-featpre-20261228.txt
+  E:\Agent\A7R3A-N6-5x5-featpre-20261228.json

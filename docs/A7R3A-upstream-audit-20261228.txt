@@ -1,0 +1,162 @@
+A7R3A Stage73 Task B: N0-N5 / input-pipeline upstream audit
+====================================================================================================
+Date: 2026-12-28    Labels: D=file bytes/instructions/logs, C+=host/offline arithmetic, U=unknown/not silicon-verified
+Scope: PC-only offline audit. No camera, no firmware load/mount, no Flash write, no training, no replacement package.
+Inputs: R3 sync_b0/sync_w0 is an R3 golden SA vector; it is NOT an A7R3A camera acceptance.
+
+0. Conclusion / headline
+----------------------------------------------------------------------------------------------------
+First substantive (>1 LSB) PC model mismatch found in the N0-N5 path: N4 SE FC1 quantization.
+  PC SE_QUANT['N4'].fc1_q = 11 (round 0x400, >>11).
+  R3 WS-6 §4 scalar CPU proof: q=13 (acc>0 -> acc+0x1000, clamp, >>13) at 0x52801548..0x52801562 [D-static/C+].
+  This is the same class of copy/constant bug as Stage71's N6 SE sigmoid; it is NOT a 1-LSB rounding issue.
+  Propagate q13 fix (all other PC rules unchanged, N6 SE Stage71-corrected): score 6.416567544e-07 -> 1.268130690e-01; hidden49 2081 -> 959; eye error 1.630 -> 3.941 px (R3 sync GT).
+  Adding R3 stream epilogue polarity for N0-N5 and exact scalar sigmoid/truncation for N3/N4/N5: score 1.310971677e-01; hidden49 957; eye error 3.937 px.
+  So the N4 FC1 bug is real and large, but NOT sufficient: residual gap to R3 0.999817 remains. Existing R3 evidence still does not close worker channel order, N5 op3 tap coverage (8 observed vs manifest 9), N1 input producer, or N6 op20 row49 AGU/feat content.
+  Do NOT claim input/N0-N5 numerical closure or silicon feat_pre equality; dumps remain required for the residual gap.
+  中文结论：N4 SE FC1 量化是 PC 模型实质错误（PC q=11，R3 WS-6 为 q=13）；仅修 q13，score 从 6.416568e-07 变为 1.268131e-01，hidden49 2081->959。叠加 R3 流舍入极性与精确 SE 门控后 score=1.310972e-01（hidden49=957），仍远未到 0.999817。剩余大差异仍在 U：N5 worker/通道覆盖与 60ch 顺序、N5 op3 8/9 tap、N1 输入生产者、N6 op20 row49/AGU 及真机 feat_se/feat_pre 内容；需要同 execId dump，不能把 C+ 当硅上实测。
+
+1. Input / primary / N0 copy
+----------------------------------------------------------------------------------------------------
+sync_b0.bin: 136320 B, 320x213 UYVY (2 B/px, stride 640), Y odd bytes; Y range 0..239.
+R3 sync ROI: centre (170,91), size 96x96 -> top-left (122,43); ROI Y range 2..239, mean 173.5844.
+PC x64: PIL BILINEAR 96->64 then int16 Y<<7: range 256..30208, mean 22222.0312.
+PC x32 (for N1): linspace bilinear 64->32 then rint: range 301..30171, mean 21990.7012.
+D/C+: R3 evidence has primary Stage-A yielding 1 B/px Y and Stage-B PE bilinear warp writing int16 at 0x15800 with exact x128 gain (0->0, 255->32640), no mean-sub/offset; exact DMA mode-bitfield semantics are inferred (R3 t3 marks the bitfield spec U).
+D/C+: N0 prologue performs identity byte copy 0xc0015800 -> 0x5800, 0x2000 B = 64x64x1 int16; N0/N1 op0 bias_mul=0x1000 is correct with q=15.
+U: exact primary fixed-point tap/rounding vs PIL BILINEAR is not elementwise proven; T3-DS co-sim example uses an 80x80 box, while sync_meta ROI is 96x96.
+U: N1 32x32 input buffer producer/populator is not in N1 prologue/init; PC linspace resize is an assumption, not R3-exact.
+Context: R3 T6B swept 1855 crop/resize/N1/direct/rotation variants on sync_b0 (q11 PC): h49 stayed +1567..+6175, max score 1.85e-4. Input geometry/kernel alone cannot explain the gap; do not tune input.
+
+2. Layer-by-layer PC vs R3 rules and local numerical checks
+----------------------------------------------------------------------------------------------------
+2.1 Convolution quant/epilogue rules (same input for both columns; PC pe_epilogue_fixed vs R3 WS-6 signed-round stream)
+stage       shape            PC range        mean      R3 range        mean      exact/n   diff1  >1 max  first diff
+N0 op0      [6, 62, 62]      [-108, 8245]     1215.583 [-108, 8244]     1214.948  8284/23064 14780  0   1  [0, 0, 0]: r3=15 pc=16 d=-1
+N0 op4      [12, 30, 30]     [-37, 4009]       150.255 [-37, 4008]       149.795  5703/10800  5097  0   1  [0, 0, 0]: r3=143 pc=144 d=-1
+N0 op1      [12, 28, 28]     [-38, 4150]       383.371 [-38, 4149]       382.627  2355/9408   7053  0   1  [0, 0, 0]: r3=339 pc=340 d=-1
+N1 op0      [6, 30, 30]      [-138, 17417]     943.953 [-138, 17416]     943.546  3142/5400   2258  0   1  [0, 0, 6]: r3=1361 pc=1362 d=-1
+N1 op2      [12, 28, 28]     [-61, 5452]       286.769 [-61, 5451]       286.263  4552/9408   4856  0   1  [0, 0, 9]: r3=35 pc=36 d=-1
+N2 op0      [12, 14, 14]     [-32768, 32767]   494.236 [-32768, 32767]   494.077    10/2352   2342  0   1  [0, 0, 0]: r3=42 pc=43 d=-1
+N2 op2      [12, 14, 14]     [-328, 32767]    1832.854 [-328, 32767]    1832.311  1061/2352   1291  0   1  [0, 0, 3]: r3=2671 pc=2672 d=-1
+N3 op0      [12, 28, 28]     [-6832, 8254]    -461.170 [-6831, 8253]    -460.987     0/9408   9408  0   1  [0, 0, 0]: r3=-2668 pc=-2669 d=1
+N3 op6      [30, 28, 28]     [-81, 5400]       302.529 [-81, 5399]       302.050 11980/23520 11540  0   1  [0, 0, 0]: r3=446 pc=447 d=-1
+N3 op3      [12, 28, 28]     [-13987, 14945]  -262.725 [-13986, 14944]  -262.715     0/9408   9408  0   1  [0, 0, 0]: r3=-3439 pc=-3440 d=1
+N4 op0      [30, 28, 28]     [-101, 6063]      114.219 [-101, 6062]      113.987 17719/23520  5801  0   1  [0, 0, 16]: r3=250 pc=251 d=-1
+N5 op14     [18, 7, 7]       [-32768, 32767]   317.300 [-32768, 32767]   317.202     3/882     879  0   1  [0, 0, 0]: r3=-282 pc=-283 d=1
+N5A op0     [42, 14, 14]     [-30667, 32767]  -178.421 [-30666, 32767]  -178.316     2/8232   8230  0   1  [0, 0, 0]: r3=-763 pc=-764 d=1
+N5A op1     [42, 14, 14]     [-130, 12456]     629.662 [-130, 12455]     629.182  4206/8232   4026  0   1  [0, 1, 3]: r3=-23 pc=-24 d=1
+N5B op7     [42, 14, 14]     [-20214, 10557]   -51.599 [-20213, 10556]   -51.571     0/8232   8232  0   1  [0, 0, 0]: r3=-1756 pc=-1757 d=1
+N5B op9     [42, 14, 14]     [-176, 9032]      184.978 [-176, 9031]      184.823  6813/8232   1419  0   1  [0, 5, 2]: r3=1247 pc=1248 d=-1
+N5 op3      [18, 7, 7]       [-88, 9692]      1043.113 [-88, 9691]      1042.529   363/882     519  0   1  [0, 0, 0]: r3=1191 pc=1192 d=-1
+Interpretation: every local conv op shows only 0/1-LSB differences, confined to acc>=0 rows, when PC (+half on positive) is replaced by R3 stream formula (-half on positive).
+This is the already-known signed-round polarity C+/U (Stage72 B/A; camera P0-P2 proved G only, not N0-N5). It is not the large-gap cause by itself (see §4 cumulative variants).
+Evidence for q/M/coeff/shift: WS-C §4-5 and WS-6 §3-6 [D-static + C+ injection]. PC OP_QUANT entries for N0 op0/op4/op1, N1 op0/op2, N2 op0/op2, N3 op0/op6/op3, N4 op0, N5 op14/op0/op1/op7/op9/op3 all match those tables.
+
+2.2 SE GAP/FC/gate rules on the same PC input
+SE     c_real/c_mid pool  PC q  R3 q  GAP diff  FC1 acc diff     FC1 hidden diff       gate exact/n   max  feat exact/n    max  PC feat range      R3 feat range
+N3     30/10       False   11    11  30/30    10/10 (max 0)  10/10 (max 0)  11/30    1  22393/23520    2  [-159, 11089]    [-159, 11089]
+N4     30/10       True    11    13  30/30    10/10 (max 0)  5/10 (max 2115)  0/30  17999  177/5880  6038  [-135, 15390]    [-99, 12497]
+N5-A   42/14       False   12    12  42/42    14/14 (max 0)  14/14 (max 0)  18/42    3  8091/8232    2  [-214, 17384]    [-214, 17384]
+N5-B   42/14       True    11    11  42/42    14/14 (max 0)  14/14 (max 0)  16/42    6  2045/2058    1  [-98, 5969]      [-98, 5969]
+Evidence/rule mapping:
+  N3: GAP full 28x28 sum *42, sign-aware -0x1000 on S>=0; FC1 q=11; sigmoid in 2^-22, clamp 0x3f7fff00, out 16384; gate q=12; local PC/R3 formula agree except scalar sigmoid np.rint vs ftoi/float32 exact.
+  N4: GAP full 28x28 sum *42, -0x400 on S>=0; FC1 R3 q=13 (PC q=11 = BUG); sigmoid in 2^-21, clamp 0x3f7fff00, out 65536; gate+pool q=14. R3 T1-DS/T1-ME (GAP [P]) and WS-6 §4 (FC1 q13 [P]); WS-3 (2x2 scaled max-pool [P]).
+  N5-A: GAP 14x14 sum *334, -0x2000 on S>=0; FC1 q=12; sigmoid in 2^-21, out 65536; gate q15. R3 T2-DS/T2-ME and WS-6 §5 [P].
+  N5-B: same GAP q14; FC1 q=11; sigmoid in 2^-23, out 65536; 2x2 max-pool + q15 gate. R3 T2/WS-5/WS-6 [P].
+  N4/N5 pool formula: per-corner P=S*x; P'=P+(P<0?+half:-half); clip Qq; >>q; max over four corners. PC gates all pixels then max => algebraically same computation; synthetic checks below verify P=0 -> -1 and scaling examples.
+  N5 0x480 branch-A vs 0x750 branch-B: WS-5/WS-6 report exact Q15 gate/transpose or max-pool gate formulas; local PC formula matches, but worker call coverage/channel-order is U (see §3).
+  N5 18-branch/op3: PC applies full dw3x3(18), q13, bias<<12, Leaky a3d7/2^22 from manifest. R3 WS-6 §5 B64 formula confirms q13/bias<<12/Leaky for the stream. WS-5 §4 observed 8 taps (missing (+1,0)) in synthetic mapping and explicitly leaves the 9th tap/bias mapping U; PC's 9-tap dw3x3 is therefore C+/U, not R3-exact proven.
+
+2.3 Synthetic R3 pool+gate rule checks (integer arithmetic)
+  N4_example_corners_10_20_30_40_s0x4000: result=39 expected=39 matches=True
+  N4_zero_v0_s0x4000: result=-1 expected=-1 matches=True
+  N5_postSE_v0_g0x8000: result=-1 expected=-1 matches=True
+  N5_postSE_v1_g0x8000: result=0 expected=0 matches=True
+  N5_postSE_v0x100_g0x8000: result=255 expected=255 matches=True
+  N5_postSE_v0x100_g0x4000: result=127 expected=127 matches=True
+  N5_postSE_v0x100_g0xffff: result=511 expected=511 matches=True
+  N5_postSE_max_0x100_0x200_g0x8000: result=511 expected=511 matches=True
+
+3. N2 gather, N5 60ch/worker, post-SE, N5->N6 HWC
+----------------------------------------------------------------------------------------------------
+N2: T4-ME proves empirically N2 local ch0..23 = N4 logical ch6..29 (identity order, +12-byte source offset). PC uses h4_14[6:] and concatenates h4_14 (ch0..29) + N2 (ch30..41); matches T4's empirical map. PC output n2 shape 12x14x14, f42 shape 42x14x14.
+U: +12 gather itself is not encoded in executed N4/N2 scalar/PE code (T4 §4; WS-4 says shared->0xb800 copier unknown). Structural layout is proven; physical gather path is U. Do not treat this as numeric proof.
+N5 60ch layout: PC uses contiguous [branch-B/42ch outputs 0..41][18-branch op3 outputs 42..59]. R3 WS-5 main-core proof: 0x53000ae4 writes ch0..6, 0x53000b64 writes ch42..44 (with x=7 padding); this supports the contiguous 42+18 split for main core. Worker ch7..41/45..59 and exact worker overlay ordering remain U (WS-5 §3; WS-A §3,§7).
+Not-adopted order sensitivity (6-core 7+3 interleave): baseline PC q11 -> h49=-6 score=1.000000e+00; q13 -> h49=894 score=4.050598e-01. Main-core anchors contradict interleaving, so PC contiguous order is kept; sensitivity only, not a claim.
+N5 post-SE: PC Q15 rescale + maxpool2x2 after 0x750; local formula matches WS-5/WS-6 synthetic table (see §2.3). WS-5 main-core only covers calls 46..52 and 3 calls of 0x480; worker call coverage (other channels/calls) is U, so full 6-core coverage is C+/U.
+N5->N6 HWC: pack_hwc_0x16000 produces 6720 B = 7x8x60 int16; x=7 padding all-zero=True; valid 2940 i16 and 840 padding i16; valid equals f60.transpose(1,2,0)=True.
+  Address formula 0x16000+y*960+x*120+c*2 (row stride 960B, pixel stride 120B, 60 contiguous int16/pixel); S7 prologue 1-to-5 DMA broadcast; WS-D §4 confirms S7 1x1 stream reads all 60 channels per pixel with row/pixel strides and x=7 padding.
+U: N5 60ch channel order/worker coverage, N5 op3 8-vs-9 taps, and exact silicon f60 contents; HWC geometry is proven, numeric channel content is not fully proven.
+
+4. Propagation of the N4 FC1 q13 correction to feat_pre/score
+----------------------------------------------------------------------------------------------------
+variant                                             f42 range        f60 range       feat_pre range      h49  nonzero100  acc29      score        eye_err(px)
+pc_baseline_Stage71_N6                              [-328, 32767]    [-98, 9692]     [-3919, 9082]       2081     96    -3738013  6.416568e-07   1.630
+N4_FC1_Q13_only                                     [-328, 31182]    [-117, 8363]    [-3095, 8478]        959     95     -505795  1.268131e-01   3.941
+N4_FC1_Q13_plus_exact_SE_gates                      [-328, 31185]    [-117, 8363]    [-3096, 8478]        958     95     -503466  1.278005e-01   3.945
+N4_FC1_Q13_plus_R3_stream_epilogues_and_exact_SE_gates [-328, 31143]    [-117, 8379]    [-3105, 8535]        957     95     -495801  1.310972e-01   3.937
+Baseline control: PC N0-N5 baseline f42/f60 equals proto=True; feat_pre equals saved sync_feat_pre.npy=True; N6 corrected SE equals Stage71 sync_feat_se_6core.npy=True; baseline acc49=4261109 h49=2081 acc29=-3738013 score=6.416568e-07.
+q13-only is the minimal definite correction. It changes f42 range [-328, 32767]->[-328, 31182], h49 2081->959, acc29 -3738013->-505795, score 6.416568e-07->1.268131e-01, eye error 1.630->3.941px.
+Even with all R3-listed upstream formula changes (q13 + R3 signed-round stream polarity + exact scalar gate ftoi), score is 1.310972e-01 (hidden49=957), still far from 0.999817. So the N4 FC1 bug is one real upstream bug, but the remaining gap is not closed by existing N0-N5 evidence.
+Note: eye error worsening under q13 (1.63 -> 3.94 px on R3 sync GT) is informative, not a tuning target: T5/T6 showed eye matching can coexist with wrong h49; Q16 heads are coarse/robust. R3 WS-6 q13 is direct scalar instruction evidence and takes precedence over fitting eyes.
+
+5. Cumulative stage comparison (PC baseline vs R3-exact variant)
+----------------------------------------------------------------------------------------------------
+stage       shape             PC range         R3-full range     exact/n   diff1  >1 max  mean delta
+n0_op0      [6, 62, 62]       [-108, 8245]     [-108, 8244]      8284/23064 14780  0   1  -0.6351
+n0_op4      [12, 30, 30]      [-37, 4009]      [-37, 4008]       6024/10800  4124 652   3  -0.4934
+h0          [12, 28, 28]      [-38, 4150]      [-38, 4150]       4179/9408   2837 2392   5  -0.6173
+n1_op0      [6, 30, 30]       [-138, 17417]    [-138, 17416]     3142/5400   2258  0   1  -0.4067
+h1          [12, 28, 28]      [-61, 5452]      [-61, 5450]       5178/9408   3752 478   2  -0.4872
+f24         [24, 28, 28]      [-61, 5452]      [-61, 5450]       9357/18816  6589 2870   5  -0.5523
+n3_op0      [12, 28, 28]      [-6832, 8254]    [-6830, 8254]     1343/9408   2483 5582  10  0.9404
+n3_op6      [30, 28, 28]      [-81, 5400]      [-81, 5397]      13936/23520  4358 5226   9  -0.3032
+n3_se       [30, 28, 28]      [-159, 11089]    [-160, 11088]    12638/23520  2142 8740  28  -0.1241
+h3          [12, 28, 28]      [-13987, 14945]  [-14004, 14966]    464/9408    936 8008  50  0.9301
+n4_op0      [30, 28, 28]      [-101, 6063]     [-101, 6065]     18250/23520  2394 2876  16  0.1071
+n4_se       [30, 14, 14]      [-135, 15390]    [-99, 12507]       188/5880    596 5096 6019  16.5366
+n2_op0      [12, 14, 14]      [-32768, 32767]  [-28127, 32767]      5/2352      4 2343 26832  204.4456
+h2          [12, 14, 14]      [-328, 32767]    [-328, 31143]       34/2352     36 2282 9768  193.5434
+f42         [42, 14, 14]      [-328, 32767]    [-328, 31143]      222/8232    632 7378 9768  67.1099
+b18         [18, 7, 7]        [-32768, 32767]  [-32768, 25582]      0/882       1 881 16017  -384.0034
+n5a_op0     [42, 14, 14]      [-30667, 32767]  [-26818, 24764]     10/8232     14 8208 12937  -0.4274
+n5a_op1     [42, 14, 14]      [-130, 12456]    [-127, 12429]      271/8232    528 7433 5161  8.6945
+n5a_se      [42, 14, 14]      [-214, 17384]    [-164, 11966]      257/8232    456 7519 9650  -4.1045
+n5b_op7     [42, 14, 14]      [-20214, 10557]  [-13986, 8178]       6/8232     20 8206 8391  23.3563
+n5b_op9     [42, 14, 14]      [-176, 9032]     [-160, 10391]      253/8232    520 7459 5292  -83.0701
+n5b_se      [42, 7, 7]        [-98, 5969]      [-103, 6165]       168/2058    303 1587 4685  -78.7391
+y18         [18, 7, 7]        [-88, 9692]      [-117, 8379]        21/882      20 841 3772  -144.8469
+f60         [60, 7, 7]        [-98, 9692]      [-117, 8379]       189/2940    323 2428 4685  -98.5714
+feat_pre    [150, 3, 3]       [-3919, 9082]    [-3105, 8535]        1/1350      5 1344 5196  -150.0030
+feat_se     [150, 3, 3]       [-3276, 7789]    [-583, 2050]        62/1350     72 1216 6164  -2.3867
+hidden      [100]             [-39, 2081]      [-31, 957]          14/100      25 61 1124  -15.4100
+These cumulative differences include both upstream rule changes and propagation; local same-input rule checks in §2 isolate each rule. R3 full column here = N4 q13 + R3 stream epilogue polarity for N0-N5 + R3 exact scalar sigmoid/truncation for N3/N4/N5; N6 SE uses Stage71 hardware-exact model.
+
+6. Remaining U and decision
+----------------------------------------------------------------------------------------------------
+1) Input primary/N1 exact producer: U. PC PIL/linspace path is not elementwise R3-proven; T6B input sweep did not flip score.
+2) N4 SE FC1 q: PC bug found and corrected in C+ new model (q13). This is the only substantive PC q/rule mismatch found by this audit; R3 WS-6 [D/C+] supports q13.
+3) N0-N5 conv epilogue polarity: PC (+half on positive) vs R3 stream (-half on positive); labeled C+/U (camera only proved G positive branch +0x400; B/A and other convs need silicon/independent probe). Quantified as <=1 LSB per layer here.
+4) N4/N5 worker/N55 codebooks and channel coverage: U. Main-core proofs do not establish all 6 cores; PC assumes full 30/42/18 channels and contiguous 60ch output.
+5) N5 op3/B64: q13/bias/Leaky proven, but 8 observed taps vs manifest 9-tap dw3x3 remains U; PC manifest 9-tap use not numerically certified.
+6) N6 op20 row49 AGU/feat_se equivalence: U (Stage70-72 closed SE/G/op29 structure but row49 hardware mapping and feat_se contents need same-execId dump). Residual score ~0.131 vs 0.999817 after q13 correction indicates at least one more large mismatch outside the corrected N4 rule (likely op20/AGU or worker/order input content).
+7) R3 av-cam addresses/ROI are not A7R3A camera acceptance. A7R3A external bridge/ROI and own sync b0/w0 remain U.
+Decision: keep N4 FC1 q13 as a corrected C+ model bug in a new script/arrays; do not overwrite proto or historical reports; do not do further 1-5 LSB polishing. Need same-execId dumps of feat_pre/feat_se/worker channel state and N6 op20 row49 inputs to close residual gap.
+
+7. Artifacts / SHA256
+----------------------------------------------------------------------------------------------------
+New script: backbone_work/run_upstream_audit.py
+New arrays: backbone_work/sync_f42_n4q13.npy; sync_f60_n4q13.npy; sync_feat_pre_n4q13.npy; sync_feat_se_n4q13.npy; sync_head100_n4q13.npy; sync_feat_pre_n4q13_r3full.npy; sync_feat_se_n4q13_r3full.npy; sync_head100_n4q13_r3full.npy
+Reports: E:\Agent\A7R3A-upstream-audit-20261228.txt / .json
+64DB157462D06BF0EE4C8793A6FCBFE3CDEEB1D56D2C86F26843B17207398CC0  另一位R3开发者协助\live_aed_dumps\sync_b0.bin
+F6236A3B7335C6205BA79BD6A304E102755318752FA16F401F5EAD4B5695872A  另一位R3开发者协助\live_aed_dumps\sync_w0.bin
+19425D5A971E5B20FE5C4E436F0988357FA4026EE8F8BCE37533DB1ABB356D70  另一位R3开发者协助\live_aed_dumps\sync_meta.json
+150872DE50ABE3C76A7EE1C019A948569787262753214B58341D5F24AEA2BA9A  a7r3a_aed_ref.py
+C40BFA4758F5C3FC785085EF268EA3E73E37C675013D99C4BBF1DC4CC4772896  另一位R3开发者协助\sa_aed_pc_proto.py
+AD4EB6767BFC1630EB018FF20A1416EB38D4A6C8496AE35685F416D0325AE49B  backbone_work\sync_feat_pre.npy
+298FF748356F7092E6F2C6F7907DA078E70160B47B13A4ECE440120F50A153C7  backbone_work\sync_feat_se_6core.npy
+
+8. One-line result
+----------------------------------------------------------------------------------------------------
+PC N0-N5 audit found N4 SE FC1 q wrong (PC q11 vs R3 WS-6 q13); correcting it moves score 6.4e-7 -> 0.127 and hidden49 2081 -> 959, but still not 0.999817. Remaining gap is U (worker order, op3 taps, input producer, N6 op20 row49/AGU); no silicon claim.

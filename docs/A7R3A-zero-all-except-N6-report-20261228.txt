@@ -1,0 +1,42 @@
+A7R3A 合并清零对照文件：除 N6 外全部权重/bias 清零（PC-only）
+====================================================================
+日期：2026-12-28
+范围：仅 PC 端生成/校验；未加载到相机；未写 Flash；原版与本目录既有 7 个单子镜像清零文件均未改动。
+
+原版：E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin
+  大小 1,080,708 B；MD5 4c22de8c53b0a77f63e843bd7675f401；SHA-256 a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d；SUM32 0x76dff6bc
+
+生成文件：E:\Agent\A7R3A-zero-control-20261228\A7R3A_sa_aed_zero_all_except_N6_weights_bias.bin
+  大小：1080708 B
+  MD5：82c7ec0b83e4bcea94196e38d13ab9f3
+  SHA-256：8b6aa6196f6719443c5121acef638fc35302756355eeacfbcc27ef6becb5a547
+
+清零范围：N0、N1、N2、N3、N4、N5、N7 共 57 个 int16 dense 权重/bias 张量；
+  N6 的 38 个张量原样保留；其余字节（指令、描述符、量化参数、PE 码本、文件头/子镜像头等）不改。
+  （等价于把之前 7 个单子镜像清零文件的效果合并到一个文件；只是清零同一批 span。）
+
+逐子镜像：
+  N0：张量 6；dense 元素 2696；张量 span 共 5392 B；实际改动 3723 B
+  N1：张量 4；dense 元素 956；张量 span 共 1912 B；实际改动 1365 B
+  N2：张量 4；dense 元素 456；张量 span 共 912 B；实际改动 800 B
+  N3：张量 8；dense 元素 5728；张量 span 共 11456 B；实际改动 7929 B
+  N4：张量 4；dense 元素 5032；张量 span 共 10064 B；实际改动 6570 B
+  N5：张量 16；dense 元素 8912；张量 span 共 17824 B；实际改动 14307 B
+  N7：张量 15；dense 元素 26368；张量 span 共 52736 B；实际改动 33629 B
+  N6：张量 38；dense 元素 217268；实际改动 0 B（未动）
+
+校验结果：
+  [PASS] 改动不越界：实际改动 68323 B；计划清零 span 100296 B；区间外改动 0 B。
+  [PASS] 解码全 0：目标 57 个张量共 50148 个 dense 元素，解码后非零元素 = 0。
+  [PASS] N6 未动：38 个张量逐元素与原始一致；dense_sha256 与 manifest 不一致数 = 0；N6 span 内改动字节 = 0。
+  [PASS] 结构未变：95 个描述符相同；8 个子镜像头（header_file 至 window_file 起点，0x300/0x380 B）字节未改；描述符改动数 = 0，精确头部改动数 = 0，前 0x380 B 改动数 = 0。
+  [PASS] 尾部 SUM32 保持原值：文件末 4 字节仍为 0x76dff6bc（存储值）；清零后计算值为 0x37f7a2b9，
+         与存储值不同属预期（沿用 P1/P2/P3 历史做法：不重算尾部 SUM32）。
+  [PASS] Zima 容器解析（仅在内存临时副本补算 SUM32）成功；nested 数 = 8；mode = table。
+
+既有 7 个单子镜像清零文件 MD5 复核：全部未变（N5=ok, N0=ok, N1=ok, N2=ok, N3=ok, N4=ok, N7=ok）。
+
+总判定：ALL CHECKS PASS
+
+未上机；等待用户另行同意。N5 实验日志核查见 A7R3A-N5-experiment-record-20261228.txt。
+完整计划清零区间与逐项结果见 zero_all_except_N6_manifest.json / zero_all_except_N6_validation.json。

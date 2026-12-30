@@ -1,0 +1,178 @@
+A7R3A AED fc29 常数探针：上机前 PC 核对
+====================================================================
+日期：2026-12-27
+范围：仅 PC；未连接相机、未改相机权重、未写 Flash。
+上机状态：**未执行**。本文件只完成上机前准备；须用户明确同意后再执行上机。
+门禁：NATIVE_TRAINING_BLOCKED_U
+
+
+====================================================================
+一、P0/P1 两个文件（以原版为底）
+====================================================================
+原版：
+  E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin
+  大小 1,080,708 B
+  MD5 4c22de8c53b0a77f63e843bd7675f401
+  SHA-256 a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d
+
+生成脚本：
+  E:\Agent\make_constant_probe_files.py
+
+record范围（静态定义，来自 specs/records_v12.json）：
+  record20 3×3权重：offset 0x93208，长度 270,400 B（0x42040）
+  record21 3×3偏置：offset 0xD5248，长度 200 B（100×int16）
+
+P0：
+  E:\Agent\af-train-data\native-aed-20261225\probes\P0_rec20zero_rec21all4.bin
+  大小 1,080,708 B
+  MD5    619ac172128c286531463f47ea2778e9
+  SHA256 04ca9096563feee6b56d7e29fbf6882a7a1fbb4e5d8feff679e213bd81e9a012
+  改动：record20 全部清零；record21 100个 int16 全部=4。
+  等价：全部 b=4 -> G 输出 x[100] 全0，进而 fc29 概率约0.9977。
+  相对原版 changed_bytes=194,189；仅 record20/21 内。
+
+P1：
+  E:\Agent\af-train-data\native-aed-20261225\probes\P1_rec20zero_rec21ramp.bin
+  大小 1,080,708 B
+  MD5    199227daae63d18b403e2158196ee37f
+  SHA256 b5b4c6e8c8bb51b536a43358b0707ccc4041fa19593e1f84813d5e3f75d0df79
+  改动：record20 全部清零；record21[k]=8*k+4（k=0..99：
+  4,12,20,28,...,796）。
+  等价：G 输出 x[k]=k（0..99），fc29 概率约0.678。
+  相对原版 changed_bytes=194,189；仅 record20/21 内。
+
+P0 与 P1：
+  changed_bytes=164（不是200B，因为k=0行同为4，以及部分高字节/低字节相同）；
+  差异范围全部落在 record21 0xD5248..0xD5310；
+  P0_vs_P1.only_record21=True。
+
+差异验证：
+  - diff 结果 outside_record20_21=False（P0、P1都只改 record20/21）；
+  - aed_tool.py verify 两者 ok=True，changed_bytes_outside_parameter_records=0；
+  - 头部、代码、描述表、其它记录、padding、尾4B校验和均保持原样。
+  - **SUM32 未重算**：和之前只改参数记录的候选一样，尾4B保留原版值；
+    严格 SABIN 解析器会报 SUM32 mismatch。这是有意的（确保只差record20/21），
+    不是漏改。
+
+详细差异范围（67,047个区间）已写入：
+  E:\Agent\af-train-data\native-aed-20261225\probes\constant_probe_meta.json
+
+
+====================================================================
+二、读取模块 cp_obs29（完整 count + 3×0x54）
+====================================================================
+源文件：
+  E:\Agent\a7r3a-research\af-next\runtime-observation-20261226\cp_obs29.c
+编译产物：
+  E:\Agent\a7r3a-research\af-next\runtime-observation-20261226\cp_obs29.ko
+大小 10,080 B
+MD5    85c6b664286f9468f840620ad56fffb4
+SHA256 3feba02ec216e1a0d602c42f39a984b8d55f930c97808a371fd2efc4201684bd
+
+编译命令（PC）：
+  E:\Agent\a7r3a-research\tools\zig-windows-x86_64-0.13.0\zig.exe cc ^
+    -target arm-linux-gnueabi -O2 -fno-pic -fno-stack-protector ^
+    -ffreestanding -nostdlib -fno-unwind-tables ^
+    -fno-asynchronous-unwind-tables -fno-exceptions -c ^
+    E:\Agent\a7r3a-research\af-next\runtime-observation-20261226\cp_obs29.c ^
+    -o E:\Agent\a7r3a-research\af-next\runtime-observation-20261226\cp_obs29.ko
+  ELF32 ARM、e_machine=40、e_flags=0x5000200；
+  未定义符号仅 kallsyms_lookup_name、printk（与旧模块同族）；
+  vermagic=3.0.27_nl-rt106+ SMP preempt mod_unload ARMv7 。
+
+模块行为：
+  - 沿用 cp_obs22 的只读方式：kallsyms_lookup_name 取 probe_kernel_read/
+    kthread_create_on_node/wake_up_process/msleep；只读 CP内存，printk 到dmesg；
+    **不写相机内存、不写Flash**。
+  - 用与 cp_obs22 相同的扫描定位：CP 0x64100000..0x64700000，
+    找 AedDriver 0x64197ae0 / Config 0x64197b70，计算 seq、rs=seq+0x200170。
+  - 读 **历史组0**：grp=rs+0x104（与chunk测试同一组）；count在grp+0，
+    三个条目在 grp+4+e*0x54。
+  - 加载后先等 **20秒**（DELAY_TICKS=400，每tick 50ms），
+    然后每50ms采集1次，共 **20次**，采集完成后线程结束。
+    这样从服务态加载后，用户有20秒时间拔USB、进入正常拍摄并保持静止画面。
+  - 每次/每条输出格式：
+      cp_obs29: snap=NN count=C entry=E <168 hex characters>
+    其中168 hex = 84 bytes = 完整 AedResult+0x00..+0x53；
+    每个snapshot固定3条，共60行；不解析、不筛选，原样输出。
+  - 一次加载只采一轮20次；要重新采需卸载/重新加载模块。
+  - 卸载前需看到 `cp_obs29: thread-done`（或至少等待加载后21秒），
+    否则线程仍在运行时 rmmod 可能不安全。
+
+解析器：
+  E:\Agent\parse_cp_obs29.py
+  - 从dmesg文本提取 snap/count/entry/hex；
+  - 输出 raw_hex、+0x00(u32)、+0x04(float)、三对坐标(+0x28..+0x44)、
+    +0x48/+0x4c/+0x50三个float。
+  - 用法：
+      python E:\Agent\parse_cp_obs29.py <dmesg文件> <输出.json>
+  注意：上机后需要把原始dmesg先保存成文本文件；本步未执行。
+
+为什么读历史组0：
+  Stage53 report.md 明确提醒 current group count 会在0/1/2跳动给中间态，
+  历史组0才是完整的已完成组；旧chunk测试也是读 rs+0x104。
+  所以本模块只读历史组0，避免把中间写入当最终结果。
+
+
+====================================================================
+三、上机命令与时间安排（草案；未获同意前不执行）
+====================================================================
+每版流程（同一静止画面、20次完整字节）：
+  1. （P0/P1才需要）上传/挂载候选：
+       python E:\Agent\a7r3a-research\af-next\device-test-20261225\upload_and_mount_payload.py <file>
+     检查脚本输出：payload MD5、/tmp_bt MD5、BIND_RC_0、tmpfs mount。
+  2. 加载只读模块：
+       E:\Agent\af-train-env\Scripts\python.exe ^
+         E:\Agent\a7r3a-research\menu-migration\vendor\src-v1.32\A7R3A-expanded-menu-1.32\host\r3a_inject.py ^
+         --kmod E:\Agent\a7r3a-research\af-next\runtime-observation-20261226\cp_obs29.ko
+  3. 立即拔USB；进入正常拍摄模式，保持同一静止画面至少21秒。
+     （模块20秒后开始，20×50ms采集）
+  4. 插回USB（服务态），读完整日志：
+       r3a_inject.py --cmd "busybox dmesg | busybox grep 'cp_obs29' | busybox tail -n 80"
+     将输出保存为文本；再从里面提取20个snap的完整60行。
+  5. 卸载模块：
+       r3a_inject.py --cmd "rmmod cp_obs29"
+  6. （P0/P1）卸载payload并核对原版MD5：
+       python E:\Agent\a7r3a-research\af-next\device-test-20261225\ram_check_mount.py --unmount
+     并确认 /usr/sabin/sa_aed.bin MD5 =
+       4c22de8c53b0a77f63e843bd7675f401。
+  7. 记录是否重启过相机/相关进程；换记录后网络是否重新加载。
+
+顺序：原版 → P0 → P1 → P0 → 原版。
+每版都要：
+  - 挂载后MD5（原版版则原文件MD5）；
+  - 是否有框、框位置；
+  - 20次原始字节；
+  - 是否重启相机/相关进程；
+  - 异常即停止（卡死、发热异常、无法恢复）。
+
+预期（仍待第二步实测验证）：
+  P0：三条有效条目的 +0x04 应都≈0.9977（若G/FC/读数映射成立）
+  P1：三条有效条目的 +0x04 应都≈0.678
+  原版：正常动物眼AF；+0x04不由本探针固定。
+  如果三条同分：支持“G权重清零使所有ROI共享固定x”；若有条目不同分：
+  需核对count、条目是否有效/是否对应不同ROI、是否历史残余等。
+
+重要：
+  - 模块有20秒延时。若用户拔USB/切换时序错过，则该轮无有效采集，需重来。
+  - 换版本后是否需要重启相机尚未知；上机时记录。若网络不重新加载，
+    P0/P1的分数可能不变；此时要区分“未加载新文件”与“加载了但分数不对”，
+    不能直接把不变当+0x04无关。
+  - 任何卡死/发热/恢复异常立即停止。
+
+
+====================================================================
+四、上机前已完成/未完成
+====================================================================
+已完成（PC）：
+  [x] P0/P1生成与MD5
+  [x] 差异范围验证：只改record20/21；P0/P1只差record21
+  [x] cp_obs29 源码与 .ko 编译（完整 count+3×0x54，20次，20秒延时）
+  [x] parse_cp_obs29.py 解析器
+  [x] 预期值引用：P0≈0.9977，P1≈0.678（来自先前PC参考；不是实测）
+未完成：
+  [ ] 上机原版→P0→P1→P0→原版
+  [ ] 原版MD5恢复核对（上机后）
+  [ ] +0x04 实测判定：是否分别吻合0.9977/0.678
+  [ ] 三条条目各自+0x00/+0x04/坐标、有无框、换版本是否需重启的实测记录
+上述未完成项全部需要用户明确同意后才能执行；本轮未连接相机。

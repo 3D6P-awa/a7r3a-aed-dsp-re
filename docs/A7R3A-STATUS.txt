@@ -1,0 +1,468 @@
+A7R3A AED 当前状态（H3，唯一状态入口）
+====================================================================
+生成：2026-12-28
+范围：PC 只读分析；本轮未连接相机、未加载/挂载固件、未写 Flash。
+     本文件只保留当前有效结论；过时条目集中在第二节，并注明取代报告。
+标签：
+  [已证实] 后注明“静态 / 实测 / C+ / 用户确认”。
+            C+ = 宿主 PC 模拟器结果，不等于硅上实测。
+  [推测] 有结构或模型支持，但缺少判别性实测。
+  [未知] 现有证据不足。
+当前结论一句话：H2 ResultStore 布局已闭；R3/A7R3A sa_aed 同源已证实；
+G 负支常量 0xA3D7 已由 bank3 原始指令证实，但负 T 的 q 舍入仍未闭；
+门禁仍为 NATIVE_TRAINING_BLOCKED_U / INCOMPLETE_U。
+G1–G6 采用当前工作分解（未在项目文件中找到一份用户原始 G1–G6 编号表）：
+  G1 结构/同源与张量、G2 0xc060/H1/S6→S7、G3 D/B/A 与 G 负支、
+  G4 FC/ResultStore 整合、G5 输入/ROI、G6 门禁/未知。若另有原始编号表，
+  以该原表为准；本文件给的是这六项当前证据状态。
+
+最后已知上机状态（上一会话记录，不是本轮动作）：
+  原版 sa_aed MD5 4c22de8c53b0a77f63e843bd7675f401；
+  im.elf PID 155，uptime 4485.32s；无 sa_aed 挂载，无 cp_obs29。
+  [已证实·历史日志]
+
+====================================================================
+一、当前有效结论
+====================================================================
+
+1. 任务前提
+--------------------------------------------------------------------
+1.1 [已证实·用户确认] 人眼识别不使用 sa_aed。取消“人眼路径 /
+    HUMAN-ANIMAL_COMMON”追查；本任务不再分析该路径。
+
+1.2 [已证实·静态/hash] R3 v3.10 与 A7R3A 的 sa_aed.bin 逐字节相同：
+    大小 1,080,708 B；
+    MD5    4c22de8c53b0a77f63e843bd7675f401；
+    SHA256 a3e0d18dea450b1faf49ace7cba0ba1eb1cd3f118b88d21e076438b584a2e93d。
+    R3 路径：
+      D:\The sony agent\research\firmware\unpacked_a7r3\firmware.tar_unpacked\
+      0700_part_image\dev\nflasha15_unpacked\sabin\sa_aed.bin
+    A7R3A 路径：
+      E:\Agent\a7r3a-research\n15_extracted\sabin\sa_aed.bin
+    → 不再做 95 张量逐一比对。
+    [已证实·静态/hash] A7R3A av-cam.bin 不同（18,381,424 B，
+      SHA256 775d8dac2cf09dbed20259c14276575f50022445fe423d85f4b7f1272167adf）；
+      R3 的函数地址/偏移不能直接套 A7R3A。
+      取代报告：A7R3A-新会话检索核对-20261228.txt。
+
+2. G1：结构、张量、bank 与 x 写者
+--------------------------------------------------------------------
+2.1 [已证实·静态] sa_aed 是 1 primary + 8 nested（N0..N7），共 95 个
+    张量/记录。E:\Agent\backbone_work\export\manifest.json 当前 95 条，
+    按 overlay 计数：N0=6，N1=4，N2=4，N3=8，N4=4，N5=16，
+    N6=38，N7=15。每个 (overlay, ordinal) 唯一。
+    [已证实·静态] 95 张量清单/形状已导出；权重形状闭合不等于逐层
+    算术或端到端闭合。
+
+2.2 [已证实·静态] N6=38 张量：5×(1×1,60→12)、5×(5×5,12→30)、
+    SE 150→15→150、G 1350→100、7 个 FC 头共 12 输出。
+    B 是输入侧的 1×1；不能把“1×1”误写成 G 之后才出现。
+    [已证实·静态/权重零填充；协作者WS-B标量帧] N5 的真实输入是
+    14×14×42，不是48：N4输出30通道+N2输出12通道，共同位于
+    0x80006000 的14×14×44 stride缓冲（ch0..29/ch30..41，ch42..43 pad）。
+    N5 的权重列宽48是补零宽度：op0/op7第42..47列全零、op14第42..47列
+    全零（本轮已从本地权重独立复核）。旧“48通道上游未知”撤销。
+    [已证实·静态/协作者标量帧] 真实拓扑：
+      N0(64×64×1)+N1(32×32×1)→28×28×24 → N3(全程28×28：1×1 24→12、
+      3×3 pad1 12→30、SE 30→10→30、1×1 30→12) → N4(3×3 12→30、
+      SE 30→10→30、2×2空间缩减到14×14×30) → N2(14×14：1×1 24→12、
+      dw3×3 12，写共享缓冲ch30..41) → N5(真实42) → N6(7×7×60 HWC)。
+      N3不做28→14；N4做2×2缩减；N2是N4后的分支，不是N4前级。
+    [推断/协作者DIFF] N7是独立24×24×1辅分支（15 ops，后接FC648→1/2），
+      不在N0→N6主链内。
+    [未知] N4 Phase2的2×2核（抽点/平均/最大）；N2取N4 30通道的哪24个；
+      N5两个42分支post-SE的14→7微码；N5最终60通道是连续[42,18]还是
+      6-PE (7+3)交织；0x16000的最终上游/DMA与真实输入生产者T4c仍未全闭。
+
+2.3 [已证实·C+] N6 codebook 随 stage 切换，不是调试表：
+      k0：stages 1–11，B/A 前端；
+      k1：stage12 E + stage13 F（SE 150→15、15→150）；
+      k2：stage14 D（gate 应用并去第4列）；
+      k3：stage15 G（record20/FC，x[100]）。
+    依据：A7R3A-AED-codebook-switch-T3-验证结果-20261227.txt
+      L13-L18、L61-L85、L136-L151。
+    [未知] 名义主链在真实硅上的 loader 装载/完成时序；物理硅尚未验。
+    [已证实·C+] G=k3 时，u0/u1/u2 每轮写2个 x，u3/u4/u5 每轮写1个；
+      12轮共108次 2B 写事务，覆盖 x[0x16AC0..0x16B88) 全部100个唯一
+      int16 地址（8个地址在尾部重复写）。x 写者已从“未知”降为
+      C+已定位；重复写是否同值、是否为代码本意的尾部回绕仍 [未知]。
+
+3. H2：ResultStore<AedResult,10,3>（已闭）
+--------------------------------------------------------------------
+3.1 [已证实·静态] 对象 O=rs=0x645c95b0；rs=SequenceMonAnimal+0x200170；
+    vptr=0x646b3c28（vtable 0x646b3c20；RTTI
+    N6Camera2FC3aed11ResultStoreINS1_9AedResultELh10ELh3EEE）。
+    布局：
+      O+0x000 vptr
+      O+0x004 当前暂存组（仅暂存，不是已提交最新结果）
+                +0 count(u8,0..3)，+1..3 padding，
+                +4/+0x58/+0xAC 三条 AedResult(0x54B)
+      O+0x104 历史环 H，slot0；10槽×0x100B；slot i=H+i*0x100
+      H+0xA00=O+0xB04 cursor(u32,0..9)=0x645ca0b4
+      H+0xA04=O+0xB08 valid_count(u32,0..10)=0x645ca0b8
+    当前暂存条：0x645c95b8、0x645c960c、0x645c9660。
+    rs+0x104=H=0x645c96b4 是历史环第0槽，不保证是最新槽。
+
+3.2 [已证实·静态] 构造 0x63B023AC：
+      63b023d2 05f58270  add.w r0,r5,#0x104
+      63b023d6 95f236fa  bl 0x63d97846   ; 构10槽环
+      环初始化 0x63d97846：
+      63d97862 c4f8003a  str.w r3,[r4,#0xa00] ; cursor=0
+      63d97866 c4f8043a  str.w r3,[r4,#0xa04] ; valid_count=0
+    写入 0x63D992BA(O,AedResult*,commit_flag)：
+      count=O+4 的 u8；count>2 返回0；count++；
+      复制到 O+8+old_count*0x54；commit_flag!=0 时提交并清 O+4 count。
+    提交 0x63D992A0(O)→0x63D99274(H,group)：
+      cursor=(cursor+1) mod 10；
+      地址 0x63D99284 c4f8000a str.w r0,[r4,#0xa00]；
+      0x63D99288 0002 lsls r0,r0,#8；复制 0x100B 到 H+cursor*0x100；
+      valid_count=min(valid_count+1,10)。
+    读取：
+      0x63D98D00(H)=valid_count；
+      0x63D98D06(H,age)：age<0 或 age>=valid→NULL；
+        idx=(cursor-age) mod 10；返回 H+idx*0x100（age=0是最新）；
+      0x63D98D2A(O,out_ptr*,out_count*)：
+        H=O+0x104；读 age=0，*out_ptr=slot+4，*out_count=slot.count；
+        无有效结果时清输出并返回0。
+    完整原始指令：
+      E:\Agent\ResultStore_H2_raw_instructions_20261228.txt
+      报告：E:\Agent\A7R3A-ResultStore-H2-20261228.txt
+
+3.3 最新读取设计（只写设计，未上机实现）：
+      O = rs=0x645c95b0
+      H = O + 0x104
+      n = read_u32(H + 0xa04)       # valid_count
+      if n == 0: 无已提交结果
+      c = read_u32(H + 0xa00)       # cursor
+      if c >= 10: 结构错误
+      slot = H + c*0x100
+      m = read_u8(slot)             # 0..3
+      if m > 3: 结构错误
+      entries[i] = 0x54 bytes at slot+4+i*0x54, i=0..m-1
+    历史第 k 新（k=0最新）：idx=(c-k) mod 10；slot=H+idx*0x100；k<n。
+    禁止把 H(slot0) 固定当最新；cp_obs29 的固定 group0 读法已被 H2
+    解释为可能读旧值。第1次提交写 slot1，第10次写 slot0，
+    第11次写 slot1。只有 cursor==0 且 n>0 时 slot0 才是最新。
+
+4. G2：0xc060、N6 序言 H1、S6→S7
+--------------------------------------------------------------------
+4.1 [已证实·静态字段角色] N6 序言有5条内联24B DMA描述符：
+      word0 = 0x00005000 / 0x0000d000 / 0x0000f000 / 0x00011000 / 0x00013000
+      word1 = 0xC0016000
+      word2 = word3 = 0x1A3F0000
+      word4 = 1，word5 = 0x40000000
+    H1解释：word1低30位是带 tag 源 0x16000；word0是五个目的低地址；
+    长度 = word2 的高16位 0x1A3F + 1 = 0x1A40 = 6720B。
+    支持：helper 0x538015BC 的 5×5 分支加载使用；0x53801630 是
+    codebook 切换侧的独立 helper，其方向不由 H1 序言直接确定；
+    N6 B 的 5×5/60ch 输入模型与 H1 相容。
+    [未知] 物理总线落点/路由与一次广播到5个目的地的精确时序未硅证。
+    报告：A7R3A-DMA-direction-20261228.txt（T1=H1）。
+    [已证实·静态/C+] 协作者WS-D独立确认 S7 的1×1流0x53800128
+      按 HWC 读 0x16000：addr=0x16000+y*960+x*120+c*2，
+      y,x=0..6,c=0..59；pixel=120B、row=960B；有效2940 int16=5880B，
+      x=7列840B填充，总计6720B=0x1A40。分支0读DMA拷贝的0x5000，
+      其余4分支直接读0x16000。协作者WS-A确认5条描述符是1-to-5广播。
+    旧 H0（word0=源，word1=目的）仅见于 A7R3A-AED-backbone-CP1-CP2-20261228.txt，
+    已被更晚的 DMA-direction 报告取代。
+
+4.2 [已证实·静态] 0xc060 四字是 16B 共享低地址 RAM 参数块：
+      0xc060..0xc06f =
+      [00 00 00 00][00 00 00 00][00 60 01 00][a0 c0 00 00]
+      即 u32 [0,0,0x16000,0xc0a0]；
+      不是24B DMA描述符，不含长度字段。
+    N5 主标量 0x530038C6/CC/D0/D4 写此四字；0x530038B4..F0 写
+    0xbf30=11、触发 0x48210=0x3e、0x48208=0x80000000、WFI，并7次
+    pe_exec stream 0x53000AE4（r7=0..6，栈参0x16000/0xc0a0）。
+    [已证实·静态/C+] 0x53000AE4 与低地址0xe4c内容一致，只有load/LMEM
+    store，无外部store；因此命令11/0xc060路径不可能是 0x16000 的写者。
+    [推测] 真正的 0x16000 写出候选是命令12 0x53003B36..0x53003C0C，
+    它构造含 [0xc078]=0x16000 的参数块并调 0x53000B64；0x53000B64
+    有4个 M1 st.h 外部store站点；目的地址/上游状态未闭。
+    [已证实·静态/C+；协作者WS-A/WS-D] 4个站点为 0x53000BD8/C38/C44/C50；
+      0x53000AE4(cmd11 setup)无外部store；B64是唯一候选写者。
+      起始M1 ptr0由继承的LMEM[0x20]等运行时状态决定，0x16054/0x1605A
+      首写常量、1D35/r6=r9-360 均无文件依据（1D35全文件0次）；排除。
+    [未知] T4c：N5 48通道上游→0x16000→N6 H1源的数据链。
+    0xc060 与 N6 H1 是两个独立机制：0xc060 不能证明 H1，也不与 H1
+    冲突；不要把 0xc0a0 栈参误认为 DMA 目的。
+
+5. G3：D/B/A、G 负支、舍入证据
+--------------------------------------------------------------------
+5.1 [已证实·静态+C+] G 使用 bank3。G 负支常量现场：
+      VA=0x53800604，file=0x65A04，字节 D7 A3 00 24，
+      u32=0x2400A3D7，template=36，sign_flag=0；
+      imm_b=0xA3，imm_c=0xD7，imm_bc16=0xA3D7=41943（无符号）。
+      bank3 bundle36：L4 `mul R7, imm_bc16`，xbar16 写 R7。
+      相邻 0x53800608 bank3 bundle37：L0 `add_shr R7,R12`（R12=0x200000）；
+      0x5380060C template38：L0 `add R7,R5`；0x53800610 template39：
+      L0 `mov R5` + M1 `st.h [R13],L0`。
+    [已证实·C+] T=-8388608 时：模板36前 R7=-4096；执行后
+      R7=0xF5C29000=(-4096*0xA3D7) mod 2^32；模板37后
+      R7=0xFFFFFFD7=-41；写 0x16AC0=-41。
+    → 旧负支公式的乘数 0xA3D7 有直接指令依据；旧“无32位字面量所以
+      公式不成立”的红旗撤销。完整报告：
+      E:\Agent\A7R3A-G3-negative-and-DBA-audit-20261228.txt
+      证据：E:\Agent\G3_G-negative-evidence-20261228.txt
+
+5.2 [已证实·C+；部分实测] q 分支：
+      主机 PE 模型（bank3/public_imm_c）：
+        T>=0: q=(T-0x400)>>11
+        T< 0: q=(T+0x400)>>11
+      模板35（0x53800600）把 q 分成 R5=max(q,0)、R7=min(q,0)；
+      模板36/37/38 只处理负支并相加；最终 st.h。
+      相机 P0（record21=4,T=1024）要求正 T 的 q=1，只有 +0x400 命中；
+      P1/P2 的 record21 范围 4..796，T 全为正。故：
+        [已证实·实测] T>=0 使用 (T+0x400)>>11。
+        [未知] T<0 时 q=(T+0x400)>>11 还是 (T-0x400)>>11。
+        当前 a7r3a_aed_ref.py:168-191 对所有 T 用 +0x400，负 T 部分
+        仍是条件模型，不能称已闭合。
+      [推测] 若 G 的 T0/sel 极性与主机模型全局反转，负 T 应取
+        (T-0x400)>>11；这需要单独探针，不能用 P0-P2 推断。
+
+5.3 [已证实·C+/静态常量] N6 1×1/5×5 主卷积的 0x999A：
+      VA 0x53800CA4 / 0x53800D30（file 0x660A4/0x66130）原始字
+      0x0000999A；Stage10 后 LMEM[0x87]=0x999A。
+      B/A 负支 `min(q,0)*0x999A` 及 +0x10000>>17 的结构有模型支持；
+      但硅上符号/舍入未做独立相机探针。
+    [已证实·协作者WS-C + 本轮G3核对] WS-C报告中的“N6(S7)一律用
+      0x999A/2^17”只覆盖N6的1×1/5×5主卷积（stage1-14）；N6还有
+      extra-stream G/op20（stage15），其 bank3 模板36明确为
+      0xA3D7/2^22（见5.1）。两类不能混为一条“N6统一斜率”。
+    [已证实·C+] D 公式对拍 7875 个随机输出；B/A 也已对拍，但仅模型
+      对模型。D 有 P=0→-1、P=-1→0 的零点非单调风险；B/A 有
+      S=0,M=0x10000 得31/63（标准32/64）的 -1 LSB 风险。
+    [推测] G 的正 T 结果证明主机 T0/select 在该分支上反了；若 D/B/A
+      使用同一 compare/select 极性族，它们的 ±half/leaky 符号选择也
+      可能整体反相。D/B/A 当前只能是 C+/U，不修改参考，不解除训练。
+    [未知] D/B/A 的硅上真实舍入/分支极性。
+
+6. G4：FC 头、AedResult、ResultStore 的整合边界
+--------------------------------------------------------------------
+6.1 [已证实·静态/C+] 7 个 FC 头→12 输出：
+      fc22=4（bbox_4）；fc24=2、fc26=2（aux）；
+      fc29=1（presence score，sigmoid）；fc31/33/35=各1（aux）；
+      合计4+2+2+1+1+1+1=12。未证实有 dog/bird 专用 FC 头。
+    [已证实·静态/C+；协作者WS-C] S7把12个原始值写到0x80000000：
+      op22 4×i16 @0x00；op24 2×i16 @0x10；op26 2×i16 @0x18；
+      op29 1×f32 sigmoid @0x20（acc*2^-16转float）；
+      op31/33/35各1×i16 @0x24/0x28/0x2c。
+      bias对齐分别为<<6、<<5、<<5、<<6、<<2、<<2、<<1；
+      前3组>>7，后3组>>6，11个非score头无额外激活。
+    [未知/C+] FC头到 AedResult 所有字段的逐头一对一映射；尤其 fc22
+      四个 bbox 如何变成 AedResult 的三对坐标未逐指令闭合。
+    [推测/R3参照] 协作者DIFF给出R3 av-cam的AedResult映射：
+      raw+0x2c→AedResult+0x00；raw+0x04→+0x04；
+      raw+0x08/0x0c→+0x28/+0x2c；raw+0x10/0x14→+0x34/+0x38；
+      raw+0x18/0x1c→+0x40/+0x44；raw+0x20/0x24/0x28→+0x48/+0x4c/+0x50。
+      但该DIFF是R3 av-cam（地址与A7R3A不同），且未列raw+0x00；
+      只能作为A7R3A复刻验证假设。
+
+6.2 [已证实·静态/实测] AedResult 大小 0x54：
+      +0x00 u32（类型/状态候选，语义 U）；
+      +0x04 float score；+0x28/+0x2c、+0x34/+0x38、+0x40/+0x44
+        为3个 PositionBase<float>（三对坐标）；
+      +0x48/+0x4c/+0x50 三个 float 语义 U。
+      不是把 FC 的4个原始 bbox 值直接写入 AedResult。
+    [已证实·实测] AedResult+0x04 是 fc29 相关分数，P0/P1/P2 三个探针
+      在 Q16（1/65536）栅格上命中：
+        P0=65364/65536=0.99737548828125；
+        P1=42768/65536=0.652587890625；
+        P2=28391/65536=0.4332122802734375。
+      严格的 Q15 预注册字面值不成立；Q16 是 P2 post-run 修正。
+      [未知] Q16 的半档 tie 行为；FC29 之前的 q 舍入（见5.2）。
+    [已证实·C+] ResultStore 的 count/3条/10槽/最新读取由 H2 闭合；
+      G=k3 写入 x[100] 的 108 次/100唯一地址由 codebook-switch 报告闭合。
+      [未知] 12个FC输出是否全部进入 AedResult/ResultStore，还是部分
+      只用于内部阈值/选择；AedResult的三对坐标+3float与12个原始值的
+      逐项/非线性几何映射仍U；G 的8次重复 x 写是否同值、何时覆盖。
+    参考：A7R3A-AED-探针权重反推输入-评估-20261227.txt；
+          A7R3A-AED-G修正与DBA舍入审计-20261228.txt；
+          A7R3A-AED-codebook-switch-T3-验证结果-20261227.txt。
+
+7. G5：输入、ROI、liveview
+--------------------------------------------------------------------
+7.1 [推测] R3 v3.10 的 ROI scheduler（ROI-310.md）给出：状态0的
+    640×480示例有80个普通窗、3条一批=27批；状态1/3/5/12等为特殊
+    三尺度/单点/指定点/网格路径；五层L0..L4，搜索边长64..120。
+    这是 R3 自身 av-cam.bin 的静态/模拟结论；A7R3A 的 av-cam.bin
+    哈希不同，不能把 R3 的地址当 A7R3A 地址。
+    [未知] A7R3A 实际 ROI 状态、真实缓存宽高/相位/格式/可读性；
+      这些不能仅靠 R3 文档代替。
+
+7.2 [未知] CP/PRC photo liveview DMM → SA local 0x5000/0x14000/0x16000
+    的地址/DMA桥；UYVY→packed int16→5×12×56/7×0x3c0 的重排级；
+    0x16000 的 60×7×7 输入生产者（T4c）。
+    已知候选：CP liveview 的 DMM 四槽、Y/UY 布局候选，以及 0x14000
+    六段0x540 DMA；均未闭合到 SA 输入。
+    [已证实·实测] P0/P1/P2 三个常数探针只改 record20/21，分数变化不
+    依赖画面 ROI/图像内容；P0/P1复测把“纯黑暗”旧描述更正为屏幕文字，
+    只影响框位置观察，不影响分数结论。
+
+8. G6：门禁与当前未知
+--------------------------------------------------------------------
+8.1 [已证实·状态] 训练门禁仍为 NATIVE_TRAINING_BLOCKED_U；
+    端到端 INCOMPLETE_U；未训练；无最终 bird-only 包。
+    原因：T4c 输入生产者、SE/gate/D 的硅上数值、G 负 T 舍入、
+    D/B/A 极性、FC12→AedResult 完整映射、真实 ROI/输入桥未闭。
+
+8.2 当前优先级（仅PC/后续在明确授权后）：
+    1) 未来判别 G T<0 的 q 舍入（见 G3 报告的 bias=-400 例）；
+       当前不执行上机。
+    2) 未来判别 D/B/A 的 ±half/leaky 极性；当前只保留双假设，不改参考。
+    3) 解 N4 2×2核、N2取哪24ch、N5 post-SE 14→7、N5 60通道排列，
+       以及 B64 的运行时 ptr0/LMEM[0x20] 状态；把 T4c 最后闭合。
+    4) 逐头闭合 FC12→AedResult/ResultStore；解 +0x48/+0x4c/+0x50；
+       用A7R3A av-cam复核协作者给出的R3字段映射线索。
+    5) A7R3A 真实 ROI/liveview 输入桥与相位/格式；S6→S7 HWC几何已闭。
+    6) 所有结论入状态前保留原始指令/字节索引和证据级别。
+
+8.3 已有但未执行的探针：
+    A7R3A-P3-preregistration-20261228.json 已预注册“record20 非零
+    multiply-add”探针；尚未上机。它不是 G 负 T q-舍入探针。
+    本轮不连接相机。
+
+8.4 外部协作者成果（2026-12-28 WS-A/B/C/D，本轮已核对/评估）：
+    协作者目录：
+      E:\Agent\另一位R3开发者协助\a7r3_sa_aed
+    本轮评估：
+      E:\Agent\R3协作者成果评审-20261228.txt
+    可采纳的主要补正已写入本文件：N5真实42ch与真实拓扑、S6→S7 HWC、
+      N5命令12候选与反证、N6 7头输出布局；但“6-PE 7+3均分/42+18
+      连续块”、R3 av-cam的AedResult地址、PC原型的end-to-end数值
+      仍是推测/未证，不能当硅上真值。协作者WS-C的“N6一律0.30”
+      只适用N6 1×1/5×5主卷积，不含stage15 G的0xA3D7/2^22。
+
+====================================================================
+二、过时/被取代条目（不得再作当前结论）
+====================================================================
+1. “人眼识别走 sa_aed，要分析 HUMAN-ANIMAL_COMMON”
+   → 用户明确取消；不再追查。人眼识别不由 sa_aed 负责。
+
+2. “R3 与 A7R3A sa_aed 不能确认逐字节相同，需要再做95张量比对”
+   → 已被 A7R3A-新会话检索核对-20261228.txt 与本机 MD5/SHA256 证实：
+     两文件完全相同；无需再做张量比对。旧交接中的该条过时。
+
+3. “N6 序言 H0：word0=源，word1=目的”
+   → 旧 A7R3A-AED-backbone-CP1-CP2-20261228.txt 的结论；被更晚的
+     A7R3A-DMA-direction-20261228.txt（T1=H1）取代。H1：word1=带tag
+     源0x16000，word0=五个目的。物理总线落点仍 U，但字段角色取 H1。
+
+4. “0xc060 是24B DMA描述符/有长度字段”
+   → 已被 A7R3A-AED-backbone-CP1-CP2-20261228.txt 与
+     A7R3A-DMA-direction-20261228.txt 否定；0xc060是16B共享低地址RAM
+     参数块（命令11）。不要再当DMA描述符。
+
+5. “0x53004BC0 组装16项指针表 / 0xc060命令11把60×7×7写到0x16000”
+   → 被 backbone 报告纠正：0x53004BC0是PE执行包装；命令11的
+     0x53000AE4 无外部store。真实写出候选是命令12，未闭。
+
+6. “cp_obs29 读 rs+0x104 就是最新结果，固定 group0 可用”
+   → 错误。H2 证实 rs+0x104=历史环 slot0；最新由 cursor 指向。
+     A7R3A-ResultStore-H2-20261228.txt 取代。
+
+7. “Stage60/E/F/D/G 在 k0 下无外部store、G只捕获r6/r7、G不消费输入”
+   → k0 错bank观察。A7R3A-AED-codebook-switch-T3-验证结果-20261227.txt
+     证实 E=k1、F=k1、D=k2、G=k3；G有外部x写入，D写满1350。
+     旧 Stage60 G模型/旧 Stage69 “x writer U”相应段落不再作当前依据。
+
+8. “Stage69/较早报告：SE只是候选、可见路径无法执行SE或D不乘gate”
+   → codebook-switch 报告 T3（晚于 Stage69）证实 k1/k2 下 E/F/D 的
+     权重/输入覆盖和输出写满；SE/D的结构已从旧否定改为 C+。
+     数值定标/硅上时序仍未闭，但不能再用“E/F/D不执行”作当前结论。
+
+9. “G 的 0x0000A3D7 在 S7 中32位字面量0次，所以负支公式应否定”
+   → 32位字搜索为0是事实，但推论错误：bank3 模板36的 imm_b=0xA3、
+     imm_c=0xD7 合成16位立即数0xA3D7，`mul R7, imm_bc16`。
+     A7R3A-G3-negative-and-DBA-audit-20261228.txt 取代该红旗。
+     新的未决不是“常量是否真实”，而是“T<0 的 q 舍入用 ±0x400”。
+
+10. “G 正支 -0x400 已经T4a零差异确认”
+    → 被相机 P0/P1/P2 推翻；正 T 应为 +0x400，见
+      A7R3A-AED-G修正与DBA舍入审计-20261228.txt。
+      该报告只直接证明 T>=0；不能把 +0x400 外推到 T<0（当前 G3）。
+
+11. “P0/P1/P2 的 Q15 精确预注册值成立”
+    → Q15 预注册字面值不成立；Q16 后验修正见
+      A7R3A-P2-postrun-analysis-20261228.txt。保留预注册文件不改。
+
+12. “AedResult+0x04 是Q15栅格 / 只读 AedResult 即可知道全部12个FC值”
+    → 前者已被Q16实测更正；后者仍是 U：7FC头的12输出没有逐头到
+      AedResult 字段的完整映射，AedResult只有三对PositionBase与三个
+      trailing float，不能直接反推出全部原头值。
+
+13. “A7R3A 的 ROI/输入可以直接套 R3 文档地址”
+    → R3 v3.10 与 A7R3A 的 av-cam.bin 不同；R3 的ROI/地址只能作
+      假设或C+参照，不能作为 A7R3A 已证实地址。
+
+14. “旧 A7R3A 交接/当前卡点文件可以作为唯一状态”
+    → 由本文件 A7R3A-STATUS.txt 统一取代。相关过时文件：
+      A7R3A-当前卡点-20261228.txt、
+      DeepSeek新会话交接-A7R3A-AED-20261228.txt、
+      A7R3A-AED-backbone-CP1-CP2-20261228.txt（仅C1/C2部分仍可用）。
+      如与本文件冲突，以本文件及引用的最新专项报告为准。
+
+15. “N5/S6 的真实输入是48通道；48通道上游来源未知”
+    → 被协作者WS-B标量全路径与本地权重零填充复核纠正：
+      N5真实输入14×14×42（N4 30 + N2 12，44 stride含2pad）；
+      权重列宽48只是padded width，op0/op7/op14第42..47列全零。
+      但N5最终60ch的连续/交织排列、N4 2×2核等仍U。
+      详细评审：R3协作者成果评审-20261228.txt。
+
+====================================================================
+三、状态文件与报告索引
+====================================================================
+唯一状态入口：
+  E:\Agent\A7R3A-STATUS.txt
+H2：
+  E:\Agent\A7R3A-ResultStore-H2-20261228.txt
+  E:\Agent\ResultStore_H2_raw_instructions_20261228.txt
+  E:\Agent\ResultStore_H2_ghidra_20261228.txt
+  E:\Agent\ResultStore_H2_scan_20261228.txt
+  E:\Agent\ResultStore_H2_global_scan_20261228.txt
+  E:\Agent\ResultStore_H2_writer_20261228.txt
+G3：
+  E:\Agent\A7R3A-G3-negative-and-DBA-audit-20261228.txt
+  E:\Agent\G3_G-negative-evidence-20261228.txt
+  E:\Agent\backbone_work\g3_g_negative_probe.py
+  E:\Agent\A7R3A-AED-G修正与DBA舍入审计-20261228.txt
+  E:\Agent\A7R3A-AED-T4a-数值参考-20261227.txt
+G1/G2：
+  E:\Agent\A7R3A-AED-codebook-switch-T3-验证结果-20261227.txt
+  E:\Agent\A7R3A-DMA-direction-20261228.txt
+  E:\Agent\A7R3A-AED-backbone-CP1-CP2-20261228.txt（注意旧H0）
+  E:\Agent\backbone_work\export\manifest.json
+  E:\Agent\A7R3A-新会话检索核对-20261228.txt
+G4：
+  E:\Agent\A7R3A-AED-探针权重反推输入-评估-20261227.txt
+  E:\Agent\A7R3A-AED-fc29常数探针-实测最终报告-20261227.txt
+  E:\Agent\A7R3A-P2-postrun-analysis-20261228.txt
+G5：
+  C:\Users\18793\Downloads\ROI-SCHEDULER310.md
+  C:\Users\18793\Downloads\S7-S8.md
+  C:\Users\18793\Downloads\LIVE-310.md
+协作者（2026-12-28）：
+  E:\Agent\R3协作者成果评审-20261228.txt
+  E:\Agent\另一位R3开发者协助\a7r3_sa_aed\ws_a_n5_cmd12.txt
+  E:\Agent\另一位R3开发者协助\a7r3_sa_aed\ws_b_n2_n5_graph.txt
+  E:\Agent\另一位R3开发者协助\a7r3_sa_aed\ws_c_quant.txt
+  E:\Agent\另一位R3开发者协助\a7r3_sa_aed\ws_d_hwc_verify.txt
+  E:\Agent\另一位R3开发者协助\a7r3_sa_aed\sa_aed_pc_proto.py
+  E:\Agent\另一位R3开发者协助\a7r3_sa_aed\sa_aed_weights\manifest.json
+当前未执行探针：
+  E:\Agent\A7R3A-P3-preregistration-20261228.json
+最后已知上机报告（历史，不是本轮执行）：
+  E:\Agent\A7R3A-zero-control-baseline-report-20261228.txt
+  E:\Agent\A7R3A-zero-control-merged-report-20261228.txt
+  E:\Agent\A7R3A-zero-control-thresholds-lock-20261228.json
+
+====================================================================
+四、硬约束
+====================================================================
+- 当前仅 PC 静态/离线分析；不得连接相机、加载/挂载文件、写 Flash、
+  训练或运行上机脚本。
+- 原版 sa_aed.bin / av-cam.bin 只读；不得修改原件。
+- 任何“已证实”必须保留地址、原始字节/指令及证据类型；C+ 不得写成
+  硅上实测。
+- 门禁未解除前不得启动训练或生成最终 bird-only 包。
+====================================================================

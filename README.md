@@ -12,6 +12,12 @@
 >
 > **版权与许可**：原创内容版权 © 2026 3D6P-awa（A7R3A Research Contributors），采用《A7R3A 研究非商业许可 v1.0》（见 [LICENSE](LICENSE)）：仅限个人学习、非商业研究与非营利教学；**未经书面许可禁止商用、倒卖、转售、付费再分发、付费墙/会员分发及打包销售**（商业授权请联系 GitHub @3D6P-awa）。第三方内容遵循各自许可证。
 
+## R3 / ILCE-7RM3 适用性
+
+- R3 v3.10 和 A7R3A 的 `sa_aed.bin` **逐字节相同**（1,080,708 B，SHA-256 `a3e0d18d…e93d`）：本仓库的 SA-AED / Stage74 结构、定点语义、权重布局和 44B 输出映射对 R3 模型层同样成立。
+- 但本仓库的**函数地址、阈值、ROI 调度和 `FC_YC_FACE_INFO` 接入点均来自 A7R3A `av-cam.bin`（18,381,424 B）**；R3 的 `av-cam.bin` 是另外一份（18,268,416 B），地址/阈值/调度需按 R3 重新定位和验证，不能直接套用。
+- R3 侧的离线权重、V9-R2 Eye、初步真机眼框/连拍分析见 [Qiliyan-Apocalypse/a7r3-bird-eye](https://github.com/Qiliyan-Apocalypse/a7r3-bird-eye)。本仓库的文档不等于 R3 机内验证。
+
 ---
 
 ## 0. 结论速览（以 2026-12-29 报告为准）

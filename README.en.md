@@ -10,6 +10,12 @@
 >
 > **Copyright & license**: original content © 2026 3D6P-awa (A7R3A Research Contributors), under the **A7R3A Research Non-Commercial License v1.0** (see [LICENSE](LICENSE)): personal study, non-commercial research and non-profit teaching only; **commercial use, resale, paid redistribution, paywalled/members-only distribution and bundled sales are prohibited without written permission** (contact @3D6P-awa on GitHub). Third-party content retains its own license.
 
+## A7R3 / ILCE-7RM3 relevance
+
+- R3 v3.10 and A7R3A have **byte-identical `sa_aed.bin`** (1,080,708 B, SHA-256 `a3e0d18d…e93d`): the SA-AED / Stage74 structure, fixed-point semantics, weight layout and 44B output mapping in this repository also apply to the R3 model layer.
+- However, all **function addresses, thresholds, ROI scheduling and `FC_YC_FACE_INFO` integration points come from the A7R3A `av-cam.bin` (18,381,424 B)**. R3 has a different `av-cam.bin` (18,268,416 B); its addresses/thresholds/scheduling must be re-located and verified on R3 and must not be copied from these A7R3A notes.
+- R3-side offline weights, V9-R2 Eye, and preliminary camera eye-box/burst analysis are in [Qiliyan-Apocalypse/a7r3-bird-eye](https://github.com/Qiliyan-Apocalypse/a7r3-bird-eye). This repository is not R3 on-camera verification.
+
 ---
 
 ## 0. Key conclusions (per the 2026-12-29 reports)

@@ -1,5 +1,7 @@
 # Sony A7R3A SA-AED Recognition DSP — Reverse Engineering & Architecture Study / 识别 DSP 逆向与结构研究
 
+**Languages:** [English](README.en.md) | 中文
+
 **English summary** — Reverse-engineering and architecture study of the Sony A7R3A SA-AED recognition DSP pipeline: av-cam → AedDriver/AedDrv → Stage74 network → ResultStore/ResultCalculator → ResultConverter → FC_YC_FACE_INFO → AF. The repository contains 95 research notes (addresses, fixed-point rounding, threshold gating, ROI selection), 9 probe/reference scripts, and the 2026-12-29 full-chain report. No Sony firmware, original binaries or full weights are included. License: non-commercial research only.
 
 **中文摘要** — 本项目逆向 Sony A7R3A 的 SA-AED 识别 DSP 整链：av-cam → AedDriver/AedDrv → Stage74 网络 → ResultStore/ResultCalculator → ResultConverter → FC_YC_FACE_INFO → AF；收录 95 篇研究文档（地址、定点舍入、阈值门控、ROI 选择）、9 个探针/参考脚本和 2026-12-29 全链报告。不含 Sony 固件、原厂二进制或完整权重。许可：仅限非商业研究。
